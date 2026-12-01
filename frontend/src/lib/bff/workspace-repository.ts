@@ -3,6 +3,7 @@ import { divisionStatusStore } from '@/lib/workspace/division-status';
 import type { WorkspaceRepository } from '@/lib/workspace/repository';
 import { SaveError } from '@/lib/workspace/repository';
 import { rowsByTable } from '@/lib/workspace/rows-schema';
+import { assertSameAccount } from '@/lib/supabase/account-guard';
 import { compose } from '@/lib/workspace/shape';
 import { t } from '@/lib/i18n';
 import { loadWorkspace, showToast } from '@/lib/workspace/transaction';
@@ -31,11 +32,13 @@ async function showWhatWasSaved() {
 
 export const bffWorkspaceRepository: WorkspaceRepository = {
   async load() {
+    await assertSameAccount();
     const body = loaded.parse(await api('/workspace'));
     divisionStatusStore.set(body.divisions);
     return compose(body.rows);
   },
   async apply(changes) {
+    await assertSameAccount();
     try {
       await api('/changes', { method: 'POST', body: JSON.stringify({ changes }) });
     } catch (err) {

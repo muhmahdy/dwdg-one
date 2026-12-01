@@ -41,9 +41,7 @@ const useItems = () =>
 
 export function RoadmapShowButton() {
   const mode = useSession(rmMode);
-  const me = useMe();
-  const any = useWorkspace((db) => db.milestones.some((m) => m.roadmap));
-  if (mode !== 'hidden' || !(any || canRoadmap(me))) return null;
+  if (mode !== 'hidden') return null;
   return (
     <Button
       variant="ghost"
@@ -110,7 +108,7 @@ export function RoadmapStrip() {
   const me = useMe();
   const mode = useSession(rmMode);
   const items = useItems();
-  if ((!items.length && !canRoadmap(me)) || mode === 'hidden') return null;
+  if (mode === 'hidden') return null;
   const nx = items.find((m) => m.state !== 'achieved' && m.target >= today());
   const rel = nx
     ? daysBetween(today(), nx.target) > 0
@@ -124,6 +122,9 @@ export function RoadmapStrip() {
       <span className="text-d12 type-num">{dShort(nx.target)}</span>
       <em className="text-mute not-italic @max-[880px]/mywork:hidden">{rel}</em>
     </span>
+  );
+  const empty = (
+    <span className="text-d12 whitespace-nowrap text-mute @max-[600px]/mywork:hidden">{t('No schedule yet')}</span>
   );
   const title = (
     <span className="inline-flex items-center gap-2 text-d13 whitespace-nowrap [&_.ic]:size-4 [&_.ic]:text-green">
@@ -179,7 +180,7 @@ export function RoadmapStrip() {
               style={{ left: `${pc(today())}%` }}
             />
           </span>
-          {next}
+          {next ?? (items.length ? <span /> : empty)}
           <span className="grid place-items-center text-mute group-hover/rm:text-ink">
             <Icon name="chevron-down" size="sm" />
           </span>
@@ -211,11 +212,15 @@ export function RoadmapStrip() {
         </IconButton>
         {hide}
       </div>
-      <div className="relative mx-[34px] h-[168px] max-[760px]:mx-6">
-        {months.map((d) => (
+      <div className="relative mx-[34px] h-[168px] max-[760px]:mx-6 @max-[600px]/mywork:mx-3 @max-[600px]/mywork:-mt-7 @max-[600px]/mywork:h-[112px]">
+        {months.map((d, i) => (
           <span
             key={d}
-            className="absolute top-[86px] -translate-x-1/2 font-mono text-d10h font-medium whitespace-nowrap text-mute"
+            className={cn(
+              'absolute top-[86px] -translate-x-1/2 font-mono text-d10h font-medium whitespace-nowrap text-mute',
+              // a phone has room for every other month only
+              i % 2 === 1 && '@max-[600px]/mywork:hidden',
+            )}
             style={{ left: `${pc(d)}%` }}
           >
             {MON()[D(d).getMonth()]}
@@ -224,7 +229,7 @@ export function RoadmapStrip() {
         ))}
         <i className="absolute top-[78px] right-0 left-0 h-[3px] rounded-[2px] bg-[color-mix(in_srgb,var(--ink)_12%,transparent)]" />
         <i className="absolute top-[78px] left-0 h-[3px] rounded-[2px] bg-ink-2" style={{ width: `${pc(today())}%` }} />
-        <i className="absolute top-[62px] -ml-px h-9 w-0.5 bg-green" style={{ left: `${pc(today())}%` }}>
+        <i className="absolute top-[62px] -ml-px h-[22px] w-0.5 bg-green" style={{ left: `${pc(today())}%` }}>
           <b className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-[4px] bg-green px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap text-white">
             {t('Today')}
           </b>
@@ -234,7 +239,7 @@ export function RoadmapStrip() {
             key={m.id}
             type="button"
             className={cn(
-              'group/rmi absolute top-[72px] grid w-0 cursor-pointer justify-items-center border-0 bg-transparent p-0',
+              'group/rmi absolute top-[72px] grid w-0 cursor-pointer justify-items-center border-0 bg-transparent p-0 @max-[600px]/mywork:before:hidden',
               lane === 'up2' &&
                 'before:absolute before:bottom-[18px] before:-left-px before:h-[34px] before:w-px before:bg-line-strong before:content-[""]',
               lane === 'dn2' &&
@@ -255,7 +260,7 @@ export function RoadmapStrip() {
             />
             <span
               className={cn(
-                'absolute grid justify-items-center text-d11h whitespace-nowrap max-[760px]:text-[10px]',
+                'absolute grid justify-items-center text-d11h whitespace-nowrap max-[760px]:text-[10px] @max-[600px]/mywork:hidden',
                 lane === 'up' && 'bottom-5',
                 lane === 'up2' && 'bottom-[52px]',
                 lane === 'dn' && 'top-[30px]',
@@ -268,6 +273,31 @@ export function RoadmapStrip() {
           </button>
         ))}
       </div>
+      {/* On a phone the titles move off the line into a list, so they never collide. */}
+      <ul className="m-0 mb-2.5 hidden list-none p-0 @max-[600px]/mywork:block">
+        {items.map((m) => (
+          <li key={m.id}>
+            <button
+              type="button"
+              className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 border-0 border-t border-solid border-line bg-transparent px-0.5 py-1.5 text-left text-d13"
+              onClick={() => {
+                openMs(m.id);
+              }}
+            >
+              <i
+                aria-hidden="true"
+                className={cn(
+                  'size-2.5 flex-none rotate-45 rounded-[2px] shadow-[0_0_0_1.5px_var(--ink-2)]',
+                  m.state === 'achieved' && 'bg-green shadow-none',
+                  msLate(m) && 'shadow-[0_0_0_1.5px_var(--danger)]',
+                )}
+              />
+              <b className="min-w-0 flex-1 font-semibold">{m.title}</b>
+              <small className="flex-none text-d12 text-mute type-num">{dShort(m.target)}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-2.5 text-d12h text-mute">
         {canRoadmap(me) ? (
           <>

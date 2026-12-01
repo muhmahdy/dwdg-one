@@ -5,7 +5,7 @@ import { useRef, type DragEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AvatarBubbles } from '@/components/shared/Avatar';
 import { openMenu } from '@/components/shared/menus';
-import { IconButton } from '@/components/ui/Button';
+import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { State } from '@/components/ui/StatusBadge';
 import { cn } from '@/lib/cn';
@@ -13,11 +13,52 @@ import { plural, t } from '@/lib/i18n';
 import { useUi, useWorkspace } from '@/lib/workspace/hooks';
 import { setUi } from '@/lib/workspace/transaction';
 import type { Resource } from '@/types/workspace';
-import { KIND, refInfo } from '../services/links';
-import { moveResource, resLinks, resMeta } from '../services/resources';
+import { KIND, host, isHttps, provOf, refInfo } from '../services/links';
+import { createResource, moveResource, resLinks, resMeta } from '../services/resources';
 import { ResourceTile } from './Tiles';
 
 export const DRAG_TYPE = 'text/x-res';
+/** What a browser puts on the clipboard of a drag that started on a web link or in the address bar. */
+const URL_TYPE = 'text/uri-list';
+
+export interface DropPlace {
+  parent: string | null;
+  project: string | null;
+  div: Resource['div'];
+}
+
+/** Handlers for something that accepts drops: a dragged row moves into `place`; a web link from outside is saved there.
+    With `rows` false only outside links are taken (the open folder's own background). */
+export function dropTarget(place: DropPlace, rows = true) {
+  const accepts = (e: DragEvent) =>
+    e.dataTransfer.types.includes(DRAG_TYPE) ? rows : e.dataTransfer.types.includes(URL_TYPE);
+  return {
+    onDragOver: (e: DragEvent<HTMLElement>) => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.dataset.over = '1';
+    },
+    onDragLeave: (e: DragEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) delete e.currentTarget.dataset.over;
+    },
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      delete e.currentTarget.dataset.over;
+      if (!accepts(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = e.dataTransfer.getData(DRAG_TYPE);
+      if (id) {
+        if (id !== place.parent) void moveResource(id, place.parent);
+        return;
+      }
+      const url = e.dataTransfer.getData(URL_TYPE).split(/\r?\n/)[0]?.trim() ?? '';
+      if (!isHttps(url)) return;
+      const name = provOf(url)?.name ?? host(url);
+      void createResource({ kind: 'link', name, url, purpose: '', body: '', ...place });
+    },
+  };
+}
 
 /** Opens the details panel for a resource. */
 export const openDetails = (id: string) => {
@@ -146,26 +187,7 @@ export function ResourceRow({
     e.dataTransfer.setData(DRAG_TYPE, r.id);
     e.dataTransfer.effectAllowed = 'move';
   };
-  const folderProps =
-    r.kind === 'folder'
-      ? {
-          onDragOver: (e: DragEvent<HTMLDivElement>) => {
-            if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-            e.preventDefault();
-            e.currentTarget.dataset.over = '1';
-          },
-          onDragLeave: (e: DragEvent<HTMLDivElement>) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) delete e.currentTarget.dataset.over;
-          },
-          onDrop: (e: DragEvent<HTMLDivElement>) => {
-            if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-            e.preventDefault();
-            delete e.currentTarget.dataset.over;
-            const id = e.dataTransfer.getData(DRAG_TYPE);
-            if (id && id !== r.id) void moveResource(id, r.id);
-          },
-        }
-      : {};
+  const folderProps = r.kind === 'folder' ? dropTarget({ parent: r.id, project: r.project, div: r.div }) : {};
 
   if (!refOk && r.kind === 'link' && r.ref) return null;
   return (
@@ -237,6 +259,20 @@ export function ResourceRow({
             <Icon name="tasks" size="xs" />
             {linked}
           </span>
+        )}
+        {r.kind === 'link' && (r.ref || r.url.startsWith('https://')) && (
+          <Button
+            small
+            aria-label={`${t('Open link')}: ${r.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              clearTimeout(timer.current);
+              open(r);
+            }}
+          >
+            <Icon name="external" />
+            <span className="max-[760px]:hidden">{t('Open link')}</span>
+          </Button>
         )}
         <AvatarBubbles ids={[r.owner, ...r.contributors]} size="xs" className="max-[760px]:hidden" />
         <IconButton

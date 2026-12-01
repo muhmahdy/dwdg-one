@@ -127,18 +127,19 @@ export function ComfortableShell({ crumb, children, inspector }: ShellProps) {
           )}
           <button
             type="button"
-            className="flex h-10 w-full items-center gap-2 rounded-xl border-0 bg-surface px-2.5 text-[14px] text-mute shadow-card"
+            className="flex h-12 w-full shrink-0 items-center gap-2.5 rounded-xl border-0 bg-surface px-3 text-[16px] text-mute shadow-card"
             onClick={() => {
               setUi((u) => void (u.palette = true));
             }}
           >
-            <Icon name="search" size="sm" />
+            <Icon name="search" />
             <span className="flex-1 text-left">{t('Search')}</span>
             <span className="rounded-[5px] bg-fill px-1.5 py-px font-mono text-[13px] font-medium text-mute">
               Ctrl K
             </span>
           </button>
           <nav className="mt-1 flex [scrollbar-width:none] flex-col gap-0.5 overflow-auto [&::-webkit-scrollbar]:hidden">
+            <NavLink page="overview" icon="home" label={t('Dashboard')} on={on('overview')} />
             <NavLink page="work" icon="tasks" label={label('work', 'My Work')} count={c.attention} on={on('work')} />
             <NavLink page="schedule" icon="calendar" label={label('schedule', 'Schedule')} on={on('schedule')} />
             <NavLink
@@ -218,11 +219,19 @@ export function ComfortableShell({ crumb, children, inspector }: ShellProps) {
           </div>
         </aside>
         <section
-          className="grid min-h-0 min-w-0 grid-rows-[var(--topbar-h)_minmax(0,1fr)] pr-3 pb-3 pl-1 max-[760px]:p-0 max-[760px]:pb-[104px]"
+          className="grid min-h-0 min-w-0 grid-rows-[var(--topbar-h)_minmax(0,1fr)] pr-3 pb-3 pl-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:p-0 max-[760px]:pb-[104px]"
           id="main"
         >
-          <header className="flex min-w-0 items-center gap-2.5 px-1 max-[760px]:h-14 max-[760px]:pr-2 max-[760px]:pl-4">
-            <span className="truncate text-[14px] whitespace-nowrap text-mute max-[1100px]:min-w-16 max-[1100px]:flex-[0_1_auto] max-[760px]:flex-[1_1_auto] max-[760px]:text-[15px] [&_a]:no-underline [&_b]:font-semibold [&_b]:text-ink [&_i]:mx-1.5 [&_i]:not-italic">
+          <header className="flex min-w-0 items-center gap-2.5 px-1 max-[760px]:p-4">
+            {/* On a phone every page shows the logo here instead of the breadcrumb, with 16px around the bar. */}
+            <Link
+              className="mr-auto hidden max-[760px]:block [&_svg]:block [&_svg]:h-auto [&_svg]:w-28"
+              to="/work"
+              aria-label={`dwdg’ONE, ${t('My Work')}`}
+            >
+              <span dangerouslySetInnerHTML={{ __html: WORDMARK }} />
+            </Link>
+            <span className="truncate text-[14px] whitespace-nowrap text-mute max-[1100px]:min-w-16 max-[1100px]:flex-[0_1_auto] max-[760px]:hidden [&_a]:no-underline [&_b]:font-semibold [&_b]:text-ink [&_i]:mx-1.5 [&_i]:not-italic">
               {crumb}
             </span>
             <HistoryButtons className="max-[760px]:hidden" />
@@ -323,7 +332,7 @@ function Sheets({ children, inspector }: { children: ReactNode; inspector: React
   );
 }
 
-const MORE_BASE = ['updates', 'programs', 'operations', 'resources', 'changes', 'organisation', 'settings'];
+const MORE_BASE = ['overview', 'updates', 'programs', 'operations', 'resources', 'changes', 'organisation', 'settings'];
 
 function PhoneTabs({ attention, unread }: { attention: number; unread: number }) {
   const route = useRoute();

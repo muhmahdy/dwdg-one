@@ -58,9 +58,14 @@ function Card({ task, owner }: { task: Task; owner: boolean }) {
       )}
       <Reactions kind="task" id={task.id} reactions={task.reactions} className="mt-0.5" />
       <div className="mt-2 flex items-center gap-1.5 text-d12 text-mute">
-        {owner ? <Avatar id={task.owner} size="xs" /> : <ContextChip task={task} />}
-        <span className={cn('ml-auto text-ink-2 type-num', d.cls === 'late' && 'text-danger')}>{d.txt}</span>
+        <span className="flex min-w-0 flex-1">
+          {owner ? <Avatar id={task.owner} size="xs" /> : <ContextChip task={task} />}
+        </span>
+        <span className={cn('flex-none whitespace-nowrap text-ink-2 type-num', d.cls === 'late' && 'text-danger')}>
+          {d.txt}
+        </span>
         <IconButton
+          className="flex-none"
           aria-label={t('Move to')}
           onClick={(e) => {
             e.stopPropagation();
@@ -78,7 +83,7 @@ export function TaskBoard({ tasks, owner = false }: { tasks: Task[]; owner?: boo
   const [over, setOver] = useState<TaskStatus | null>(null);
   return (
     <>
-      <div className="grid auto-cols-[232px] grid-flow-col gap-3 overflow-x-auto">
+      <div className="grid auto-cols-[minmax(232px,1fr)] grid-flow-col gap-3 overflow-x-auto">
         {TASK_ORDER.map((s) => {
           const col = tasks.filter((x) => x.status === s);
           return (

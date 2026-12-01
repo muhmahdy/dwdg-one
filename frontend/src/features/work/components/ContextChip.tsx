@@ -16,9 +16,12 @@ export function ContextChip({ task }: { task: Task }) {
   });
   if (!info) return null;
   return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-chip bg-fill pr-2 pl-1.5 text-d12 font-medium whitespace-nowrap text-ink-2 [&_.ic]:size-[13px] [&_svg]:size-[13px] max-[760px]:[.row_&]:hidden">
+    <span
+      title={info.label}
+      className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-chip bg-fill pr-2 pl-1.5 text-d12 font-medium whitespace-nowrap text-ink-2 [&_.ic]:size-[13px] [&_.ic]:flex-none [&_svg]:size-[13px] [&_svg]:flex-none max-[760px]:[.row_&]:hidden"
+    >
       {info.rt ? <Icon name="routine" /> : <BrandIcon id={info.icon} label={false} />}
-      {info.label}
+      <span className="min-w-0 truncate">{info.label}</span>
     </span>
   );
 }

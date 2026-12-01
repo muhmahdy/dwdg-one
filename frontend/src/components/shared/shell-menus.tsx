@@ -156,6 +156,7 @@ function MoreMenu() {
   const preview = useSession((s) => s.preview);
   if (!me) return null;
   const items: [string, string, string][] = [
+    ['overview', 'home', 'Dashboard'],
     ['updates', 'bell', 'Updates'],
     ['programs', 'program', 'Programs'],
     ['operations', 'routine', 'Operations'],

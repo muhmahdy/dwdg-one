@@ -62,6 +62,8 @@ let repository: WorkspaceRepository | null = null;
 let effects: ((e: CommitEffects) => void) | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 let generation = 0;
+/** Counts the people who have used this tab; feedback and history from an earlier one are never shown to the next. */
+let screen = 0;
 let toastSeq = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -78,6 +80,19 @@ export function showToast(msg: string, undo: (() => void) | null = null) {
     toastStore.set(null);
   }, TOAST_MS);
 }
+
+/** Sign out: the toast, Undo history, panels, filters and drafts belong to the person who is leaving. Saves already
+    queued still run; see pendingSaves(). */
+export function resetScreenState() {
+  screen++;
+  clearTimeout(toastTimer);
+  toastStore.set(null);
+  uiStore.set(initialUi());
+  historyStore.set({ u: [], r: [] });
+}
+
+/** Settles when every save asked for so far has finished. */
+export const pendingSaves = (): Promise<unknown> => queue;
 
 interface Root {
   db: Workspace;
@@ -141,7 +156,9 @@ export function act(recipe: (ctx: ActionContext) => void, options: ActOptions = 
   uiStore.set(next.ui);
   historyStore.set(next.hist);
 
+  const shownTo = screen;
   const confirm = () => {
+    if (shownTo !== screen) return;
     for (const f of feedback) toastWithUndo(f.msg, f.undo);
     if (options.effects !== false && effects && before.db !== next.db)
       effects({ before: before.db, after: next.db, origin: options.origin ?? null });
@@ -163,11 +180,12 @@ export function act(recipe: (ctx: ActionContext) => void, options: ActOptions = 
       generation++;
       // Return records and history to the state before this action (dropping any later, unsaved actions built on it).
       workspaceStore.set(before.db);
+      console.error(error);
+      if (shownTo !== screen) return false;
       historyStore.set(before.hist);
       // The screen state is restored only if nothing changed it since, so a slow failure never yanks a newer panel away.
       if (uiStore.get() === next.ui) uiStore.set(before.ui);
       showToast(t(options.failureText ?? 'Could not save. Your changes are still here. Please try again.'));
-      console.error(error);
       return false;
     }
   });
@@ -189,6 +207,7 @@ function toastWithUndo(msg: string, undo: UndoRecipe | undefined) {
 /* Undo runs the change's own reversal, which appends to Changes rather than erasing it. Redo puts back the state from
    just before that undo; like the prototype this is a whole-workspace snapshot (core/app.js shUndo/shRedo). */
 export function undoLast(entry?: UndoEntry): Promise<boolean> {
+  const shownTo = screen;
   const h = historyStore.get();
   const e = entry ?? h.u[h.u.length - 1];
   if (!e) {
@@ -208,12 +227,13 @@ export function undoLast(entry?: UndoEntry): Promise<boolean> {
       },
     },
   ).then((ok) => {
-    if (ok) showToast(t('Undone: {m}', { m: e.msg }));
+    if (ok && shownTo === screen) showToast(t('Undone: {m}', { m: e.msg }));
     return ok;
   });
 }
 
 export function redoLast(): Promise<boolean> {
+  const shownTo = screen;
   const e = historyStore.get().r.at(-1);
   if (!e) {
     showToast(t('Nothing to redo'));
@@ -236,7 +256,7 @@ export function redoLast(): Promise<boolean> {
       },
     },
   ).then((ok) => {
-    if (ok) showToast(t('Redone: {m}', { m: e.msg }));
+    if (ok && shownTo === screen) showToast(t('Redone: {m}', { m: e.msg }));
     return ok;
   });
 }

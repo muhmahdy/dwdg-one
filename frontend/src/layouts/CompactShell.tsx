@@ -89,6 +89,7 @@ export function CompactShell({ crumb, children, inspector }: ShellProps) {
             <span dangerouslySetInnerHTML={{ __html: WORDMARK }} />
           </Link>
           <nav className="-mx-1 flex flex-col gap-0.5 overflow-auto px-1">
+            <Nav page="overview" icon="home" label={t('Dashboard')} />
             <Nav page="work" icon="tasks" label={label('work', 'My Work')} count={c.attention} />
             <Nav page="updates" icon="bell" label={label('updates', 'Updates')} count={c.unread} />
             <Nav page="schedule" icon="calendar" label={label('schedule', 'Schedule')} />

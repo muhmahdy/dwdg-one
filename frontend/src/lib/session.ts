@@ -29,13 +29,20 @@ export interface Session {
   [key: string]: unknown;
 }
 
-const KEY = 'dwdg-one-proto-session';
+export const SESSION_KEY = 'dwdg-one-proto-session';
+
+export function parseSession(raw: string | null): Session {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Session) : {};
+  } catch {
+    return {};
+  }
+}
 
 function load(): Session {
   try {
-    const raw = localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Session) : {};
+    return parseSession(localStorage.getItem(SESSION_KEY));
   } catch {
     return {};
   }
@@ -49,11 +56,22 @@ export function setSession(patch: Partial<Session> | ((s: Session) => Session)):
   const next = typeof patch === 'function' ? patch(cur) : { ...cur, ...patch };
   sessionStore.set(next);
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(next));
     return true;
   } catch {
     return false;
   }
+}
+
+/** What stays on the device when the person changes: how it reads, nothing about who they were. */
+export const deviceOnly = ({ theme, lang }: Session): Session => ({
+  ...(theme ? { theme } : {}),
+  ...(lang ? { lang } : {}),
+});
+
+/** Start-up in production. Preferences left by someone else (or by a session that ended without Sign out) are dropped. */
+export function adoptPerson(id: PersonId | null) {
+  setSession((s) => (id && (!s.me || s.me === id) ? { ...s, me: id } : { ...deviceOnly(s), ...(id ? { me: id } : {}) }));
 }
 
 export const look = (s: Session = sessionStore.get()): Look =>

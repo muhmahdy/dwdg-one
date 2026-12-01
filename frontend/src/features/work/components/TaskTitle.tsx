@@ -6,6 +6,8 @@ import { TaskIcon } from '@/components/shared/art/task-icons';
 import { cn } from '@/lib/cn';
 import { openPerson } from '@/lib/open';
 import { useWorkspace } from '@/lib/workspace/hooks';
+import { t } from '@/lib/i18n';
+import { URGENCY } from '../services/urgency';
 import type { PersonId, Task } from '@/types/workspace';
 
 export function PersonMention({ id, first, className }: { id: PersonId; first: string; className?: string }) {
@@ -69,6 +71,17 @@ export function TaskTitle({
     <>
       {!noIcon && <TaskIcon icon={task.icon} size="xs" />}
       {nodes}
+      {task.urgency && (
+        <span
+          className={cn(
+            'ml-1.5 inline-flex h-[18px] items-center gap-1 rounded-chip px-1.5 align-[1px] text-d11 font-semibold whitespace-nowrap text-ink',
+            URGENCY[task.urgency].tag,
+          )}
+        >
+          <i className={cn('size-1.5 rounded-full', URGENCY[task.urgency].dot)} />
+          {t(URGENCY[task.urgency].label)}
+        </span>
+      )}
     </>
   );
 }

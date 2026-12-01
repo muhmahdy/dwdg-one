@@ -2,6 +2,7 @@
    side. Click or drag across empty time to create; drag your own items to move or resize them, or select one and use the
    arrow keys (arrows move 15 minutes, Shift resizes, Left and Right change day). Others' meetings and Google busy time open
    on click and stay put. From screens/schedule.js. */
+import { URGENCY } from '@/features/work/services/urgency';
 import {
   useLayoutEffect,
   useRef,
@@ -81,12 +82,19 @@ function allDayButton(it: AllDayItem, onOpen: () => void) {
           base,
           'bg-surface text-ink-2 shadow-[inset_0_0_0_1px_var(--line-strong)]',
           it.late && 'text-danger',
+          it.task.urgency && URGENCY[it.task.urgency].tag,
         )}
-        title={t('Due, not a time block')}
+        title={
+          it.task.urgency
+            ? `${t('Due, not a time block')}, ${t(URGENCY[it.task.urgency].label)}`
+            : t('Due, not a time block')
+        }
         onClick={onOpen}
       >
         <Icon name="check" size="xs" />
-        {it.task.time != null && <span className="text-d11 text-mute type-num compact:text-[11px]!">{mins(it.task.time)}</span>}
+        {it.task.time != null && (
+          <span className="text-d11 text-mute type-num compact:text-[11px]!">{mins(it.task.time)}</span>
+        )}
         <span className="min-w-0 truncate">{it.task.title}</span>
       </button>
     );
@@ -199,7 +207,7 @@ export function CalendarGrid() {
   const scroller = useRef<HTMLDivElement>(null);
   // Opens at 07:30 (or where the person left it); the position is kept while they move between days and weeks.
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = uiStore.get().calScroll ?? CAL.hr * 1.5;
+    if (scroller.current) scroller.current.scrollTop = uiStore.get().calScroll ?? CAL.hr * 7.5;
   }, []);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [ghost, setGhost] = useState<Ghost | null>(null);
@@ -448,7 +456,9 @@ export function CalendarGrid() {
       ref={grid}
     >
       <div className={cn('mr-2 grid', cols)}>
-        <span className="self-end pr-3 pb-2.5 text-right font-sans text-d11 font-medium text-mute compact:leading-[14px]">GMT+7</span>
+        <span className="self-end pr-3 pb-2.5 text-right font-sans text-d11 font-medium text-mute compact:leading-[14px]">
+          GMT+7
+        </span>
         {days.map((d) => (
           <button
             key={d}
@@ -521,10 +531,10 @@ export function CalendarGrid() {
               n ? (
                 <span
                   key={n}
-                  className="absolute right-3 -translate-y-1/2 bg-surface px-0.5 font-mono text-d11 font-medium text-mute"
+                  className="absolute right-3 -translate-y-1/2 bg-surface px-0.5 font-mono text-d11 font-medium text-mute max-[760px]:right-0.5"
                   style={{ top: n * CAL.hr }}
                 >
-                  {String(CAL.H0 + n).padStart(2, '0')}:00
+                  {String(CAL.H0 + n).padStart(2, '0')}.00
                 </span>
               ) : null,
             )}

@@ -3,8 +3,9 @@
 import { env } from '@/app/config/env';
 import { go } from '@/app/router/navigation';
 import { inShip } from '@/app/router/routes';
-import { sessionStore, setSession } from '@/lib/session';
-import { act, setUi, workspaceStore } from '@/lib/workspace/transaction';
+import { pageHistory } from '@/app/router/page-history';
+import { deviceOnly, parseSession, SESSION_KEY, sessionStore, setSession } from '@/lib/session';
+import { act, pendingSaves, resetScreenState, workspaceStore } from '@/lib/workspace/transaction';
 import { acctOf, needsWelcome } from '@/features/accounts/services/acct-data';
 import type { Person, Workspace } from '@/types/workspace';
 import { signOutEverywhere } from './auth';
@@ -123,14 +124,42 @@ export function syncBoard(meId: string | undefined) {
   );
 }
 
+/** Forgets everything on screen that belongs to the person who was using this tab. */
+function leaveScreen() {
+  resetScreenState();
+  pageHistory.set({ s: [], i: -1, jumping: false });
+}
+
+const SAVE_WAIT_MS = 5000;
+
 export async function signOut() {
-  const s = sessionStore.get();
-  setSession(() => ({ ...(s.theme ? { theme: s.theme } : {}), ...(s.lang ? { lang: s.lang } : {}) }));
-  setUi((ui) => {
-    ui.insp = null;
-    ui.menu = null;
-  });
+  setSession(deviceOnly);
+  leaveScreen();
   go('work', { replace: true });
-  if (env.demo) await syncBoard(undefined);
-  else await signOutEverywhere();
+  if (env.demo) {
+    await syncBoard(undefined);
+    return;
+  }
+  // let what was just done reach the server before the token is gone
+  await Promise.race([pendingSaves(), new Promise((done) => setTimeout(done, SAVE_WAIT_MS))]);
+  await signOutEverywhere();
+}
+
+/** Demo mode: the persona is shared by every tab through localStorage, so follow a change made in another one. (In
+    production lib/supabase/account-guard does this from the real session.) Returns the function that stops watching. */
+export function watchOtherTabs() {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== SESSION_KEY) return;
+    const next = parseSession(e.newValue);
+    if (next.me === sessionStore.get().me) return;
+    void syncBoard(next.me).then(() => {
+      leaveScreen();
+      sessionStore.set(next);
+      go('work', { replace: true });
+    });
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+  };
 }

@@ -17,7 +17,7 @@ import { isPinned } from '@/features/pins/services/pins';
 import type { Project, Resource, Workspace } from '@/types/workspace';
 import { KIND } from '../services/links';
 import { moveResource, resOf, sortResources } from '../services/resources';
-import { DRAG_TYPE, ResourceRow, openDetails, openFolder } from './ResourceRow';
+import { DRAG_TYPE, ResourceRow, dropTarget, openDetails, openFolder } from './ResourceRow';
 import { ResourceTile } from './Tiles';
 
 export const ResourcesCrumb = () => {
@@ -144,6 +144,32 @@ const NewButtons = ({ project, parent }: { project: string | null; parent: strin
 
 const Hint = ({ children }: { children: string }) => <p className="mt-3.5 text-mute type-small">{children}</p>;
 
+/** Folders as a grid of cards, everything else as rows below, as in a drive. */
+function Items({ items, inProject = false }: { items: Resource[]; inProject?: boolean }) {
+  const folders = items.filter((r) => r.kind === 'folder');
+  const rest = items.filter((r) => r.kind !== 'folder');
+  return (
+    <>
+      {folders.length > 0 && (
+        <div className="my-2 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2 [&>*]:bg-surface-2 [&>[data-over]]:bg-green-soft">
+          {folders.map((r) => (
+            <ResourceRow key={r.id} r={r} inProject={inProject} />
+          ))}
+        </div>
+      )}
+      {rest.length > 0 && (
+        <Rows>
+          {rest.map((r) => (
+            <ResourceRow key={r.id} r={r} inProject={inProject} />
+          ))}
+        </Rows>
+      )}
+    </>
+  );
+}
+
+const dropZone = 'min-h-40 rounded-ctl data-[over]:shadow-[inset_0_0_0_1.5px_var(--green)]';
+
 export function ResourcesPage() {
   const me = useMe();
   const ws = useWs();
@@ -182,14 +208,27 @@ export function ResourcesPage() {
   } else if (folder) {
     const items = sortResources(all.filter((r) => r.parent === folder.id && kindOk(r)));
     body = (
-      <>
+      <div className={dropZone} {...dropTarget({ parent: folder.id, project: folder.project, div: folder.div }, false)}>
+        <div className="mt-2 flex items-center gap-2">
+          <Button
+            small
+            onClick={() => {
+              openFolder(folder.parent ?? null, false);
+            }}
+          >
+            <Icon name="chevron-left" />
+            {t('Back')}
+          </Button>
+          <Icon name="folder" />
+          <h2 className="m-0 min-w-0 truncate type-h2">{folder.name}</h2>
+        </div>
         {folder.purpose && <p className="mt-3 mb-1 max-w-[72ch] text-ink-2">{folder.purpose}</p>}
-        <Rows>
-          {rows(items) ?? (
-            <Empty title={t('This folder is empty')}>{t('Add a note or a link to a file in your drive.')}</Empty>
-          )}
-        </Rows>
-      </>
+        {items.length ? (
+          <Items items={items} />
+        ) : (
+          <Empty title={t('This folder is empty')}>{t('Add a note or a link to a file in your drive.')}</Empty>
+        )}
+      </div>
     );
   } else {
     const pinned = all.filter((r) => isPinned(db, me, 'res', r.id) && kindOk(r));
@@ -227,7 +266,13 @@ export function ResourcesPage() {
           </>
         )}
         <SectionHeading as="h2">{t('Workspace')}</SectionHeading>
-        <Rows>{rows(root) ?? <div className="px-2.5 py-3 text-d13h text-mute">{t('Nothing here yet.')}</div>}</Rows>
+        <div className={dropZone} {...dropTarget({ parent: null, project: null, div: ws }, false)}>
+          {root.length ? (
+            <Items items={root} />
+          ) : (
+            <div className="px-2.5 py-3 text-d13h text-mute">{t('Nothing here yet.')}</div>
+          )}
+        </div>
         {byProj.map(([p, rs]) => (
           <Fragment key={p.id}>
             <SectionHeading as="h2" count={rs.length}>
@@ -291,6 +336,7 @@ export function ResourcesPage() {
           'Right-click a row, or use its ⋯ button, for actions. Avatars show who is responsible; they never change who can open a file in Drive.',
         )}
       </Hint>
+      <Hint>{t('Drag a note or link onto a folder to move it. Drop a web link from another tab to save it here.')}</Hint>
     </Page>
   );
 }
@@ -312,9 +358,9 @@ export function ProjectResources({ p }: { p: Project }) {
         <NewButtons project={p.id} parent={folder?.id ?? null} />
       </Toolbar>
       {folder?.purpose && <p className="mt-3 mb-1 max-w-[72ch] text-ink-2">{folder.purpose}</p>}
-      <Rows>
+      <div className={dropZone} {...dropTarget({ parent: folder?.id ?? null, project: p.id, div: p.div }, false)}>
         {items.length ? (
-          items.map((r) => <ResourceRow key={r.id} r={r} inProject />)
+          <Items items={items} inProject />
         ) : folder ? (
           <Empty title={t('This folder is empty')}>
             {t('Add a note or a link here, or drag items onto the folder.')}
@@ -322,7 +368,7 @@ export function ProjectResources({ p }: { p: Project }) {
         ) : (
           <div className="px-2.5 py-3.5 text-d13h text-mute">{t('No resources linked to this project yet.')}</div>
         )}
-      </Rows>
+      </div>
       <Hint>
         {t(
           'Click a row for details; double-click it, or click its name, to open it. Drag a row onto a folder to move it. Files stay in your own drives.',

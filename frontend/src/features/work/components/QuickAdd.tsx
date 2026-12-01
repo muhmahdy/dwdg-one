@@ -28,6 +28,7 @@ export function QuickAdd({
 }) {
   const [text, setText] = useState('');
   const [due, setDue] = useState('');
+  const [missing, setMissing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const db = useWorkspace((d) => d);
@@ -54,6 +55,7 @@ export function QuickAdd({
 
   const onInput = (value: string, caret: number) => {
     setText(value);
+    setMissing(false);
     const at = /@([A-Za-z]*)$/.exec(value.slice(0, caret));
     if (at) picker.open(at[1] ?? '');
     else picker.close();
@@ -61,7 +63,12 @@ export function QuickAdd({
 
   const submit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!q.title.trim()) return;
+    if (!q.title.trim()) {
+      // Mark the field and put the cursor in it, so it is clear why nothing was added.
+      setMissing(true);
+      input.current?.focus();
+      return;
+    }
     void quickAddTask(text, due || null, { project: project ?? null, milestone: milestone ?? null }).then((ok) => {
       if (!ok) return;
       setText('');
@@ -80,6 +87,7 @@ export function QuickAdd({
           inCard && 'm-0 h-[54px] rounded-none bg-transparent pr-3 pl-4 shadow-[inset_0_-1px_0_var(--line)]',
           simple && 'h-[60px] gap-2.5 pr-2 pl-4 shadow-none',
           bar && 'mt-0 min-w-0 flex-1',
+          missing && 'bg-danger-soft shadow-[inset_0_0_0_1.5px_var(--danger)] has-[input:focus-visible]:outline-danger',
         )}
         autoComplete="off"
         onSubmit={submit}
@@ -89,13 +97,18 @@ export function QuickAdd({
             'grid place-items-center [&_.ic]:size-[18px]',
             inCard && 'text-green-ink',
             simple && 'text-mute [&_.ic]:size-[22px]',
+            missing && 'text-danger',
           )}
         >
           <Icon name="plus" />
         </span>
         <input
           ref={input}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent text-ink outline-none px-0.5 type-body placeholder:text-mute focus-visible:outline-none max-[760px]:text-[16px] max-[760px]:leading-6"
+          className={cn(
+            'h-full min-w-0 flex-1 border-0 bg-transparent text-ink outline-none px-0.5 type-body placeholder:text-mute focus-visible:outline-none max-[760px]:text-[16px] max-[760px]:leading-6',
+            missing && 'placeholder:text-danger',
+          )}
+          aria-invalid={missing || undefined}
           name="title"
           value={text}
           placeholder={
@@ -161,6 +174,7 @@ export function QuickAdd({
         aria-live="polite"
       >
         <PeoplePicker view={picker.view} />
+        {missing && <p className="m-0 px-0.5 text-d12h text-danger">{t('Give the task a title.')}</p>}
         {showParsed && (
           <div className="m-0 flex flex-wrap items-center gap-1.5 px-0.5">
             {q.mentions.map((id) => (

@@ -16,6 +16,7 @@ import { RoadmapShowButton, RoadmapStrip } from './RoadmapStrip';
 import { TaskBoard } from './TaskBoard';
 import { TaskTimeline } from './TaskTimeline';
 import { useView, ViewSwitch } from './ViewSwitch';
+import { WorkCalendar } from './WorkCalendar';
 import type { Person } from '@/types/workspace';
 
 export const MyWorkCrumb = () => <b>{t('My Work')}</b>;
@@ -60,6 +61,7 @@ function MyWork({ me }: { me: Person }) {
         </div>
       </div>
       <RoadmapStrip />
+      {view !== 'timeline' && <WorkCalendar me={me} mine={mine} />}
       {!inCard && <QuickAdd inCard={false} />}
       {view === 'list' ? (
         comfortable ? (

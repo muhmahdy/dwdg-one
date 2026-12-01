@@ -111,7 +111,7 @@ function Seg({
   onPick: (k: string) => void;
 }) {
   return (
-    <div className="inline-flex gap-0.5 rounded-[10px] bg-fill p-[3px]" role="radiogroup">
+    <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[10px] bg-fill p-[3px]" role="radiogroup">
       {opts.map(([k, l]) => (
         <button
           key={k}
@@ -119,7 +119,7 @@ function Seg({
           role="radio"
           aria-checked={String(cur) === String(k)}
           className={cn(
-            'h-7 rounded-[7px] border-0 bg-transparent px-3 text-d13 font-[550] text-mute roomy:h-8',
+            'h-7 rounded-[7px] border-0 bg-transparent px-3 text-d13 font-[550] whitespace-nowrap text-mute roomy:h-8',
             String(cur) === String(k) && 'bg-surface text-ink shadow-sheet',
           )}
           onClick={() => {
@@ -716,15 +716,16 @@ export function RoutineBuilder({ id, sub }: { id: string | null; sub?: string | 
       <Page>
         <Empty title={t('Routines for a division are set up by co-directors and above')}>
           {t('You can still make a task of your own repeat.')}
-          <Button
-            variant="primary"
-            className="mt-3"
-            onClick={() => {
-              go('operations/new/personal');
-            }}
-          >
-            {t('New repeating task')}
-          </Button>
+          <span className="mt-3 block">
+            <Button
+              variant="primary"
+              onClick={() => {
+                go('operations/new/personal');
+              }}
+            >
+              {t('New repeating task')}
+            </Button>
+          </span>
         </Empty>
       </Page>
     );

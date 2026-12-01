@@ -158,7 +158,7 @@ export function AttentionPage({ route }: { route: Route }) {
         ? t('All divisions (Admin)')
         : t('{d}, and work waiting between it and other divisions', { d: divisionOf(m.div)?.name ?? '' });
   return (
-    <Page canvas>
+    <Page wide canvas>
       <PageHeader className={phClass} title={t('Attention')} sub={sub} />
       {mine.length > 0 && (
         <section

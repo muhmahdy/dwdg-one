@@ -41,9 +41,20 @@ interface MarkProps {
   className?: string;
   /** Completed stages shimmer through the finish colours (components.css st-done). */
   shine?: boolean;
+  /** A ring that radiates from the mark, for states that should catch the eye. */
+  pulse?: boolean;
 }
 
-export function StateMark({ label, tone, mask, small = true, pill = '', className, shine = false }: MarkProps) {
+export function StateMark({
+  label,
+  tone,
+  mask,
+  small = true,
+  pill = '',
+  className,
+  shine = false,
+  pulse = false,
+}: MarkProps) {
   const shimmer = shine
     ? 'bg-[linear-gradient(100deg,var(--st-completed)_0%,var(--st-finish)_34%,var(--st-shine)_46%,var(--st-finish)_56%,var(--st-completed)_100%)] bg-[length:300%_100%] animate-[st-done_5.4s_ease-in-out_infinite] motion-reduce:animate-none'
     : '';
@@ -59,15 +70,23 @@ export function StateMark({ label, tone, mask, small = true, pill = '', classNam
       )}
       style={TONE[tone]}
     >
-      <i
-        className={cn(
-          'flex-none bg-[var(--ci)] mask-icon',
-          small ? 'size-4' : 'size-[18px]',
-          pill && 'size-[15px]',
-          shimmer,
+      <span className="relative inline-flex flex-none">
+        {pulse && (
+          <i
+            aria-hidden
+            className="absolute inset-0 animate-ping rounded-full bg-[var(--ci)] opacity-40 motion-reduce:hidden"
+          />
         )}
-        style={{ ['--m' as string]: mask }}
-      />
+        <i
+          className={cn(
+            'relative flex-none bg-[var(--ci)] mask-icon',
+            small ? 'size-4' : 'size-[18px]',
+            pill && 'size-[15px]',
+            shimmer,
+          )}
+          style={{ ['--m' as string]: mask }}
+        />
+      </span>
       <span className={cn(shine && `${shimmer} bg-clip-text text-transparent [-webkit-text-fill-color:transparent]`)}>
         {label}
       </span>
@@ -82,13 +101,17 @@ export const State = ({
   tone,
   pill = '',
   className,
+  pulse = false,
 }: {
   label: string;
   icon: string;
   tone: Tone;
   pill?: Pill;
   className?: string;
-}) => <StateMark label={label} tone={tone} mask={badgeMask(icon)} pill={pill} className={className} />;
+  pulse?: boolean;
+}) => (
+  <StateMark label={label} tone={tone} mask={badgeMask(icon)} pill={pill} className={className} pulse={pulse} />
+);
 
 /** A state word from a [label, icon, tone] definition (the label is translated here). */
 export const Chip = ({

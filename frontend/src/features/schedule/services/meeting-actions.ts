@@ -39,7 +39,14 @@ export function saveDraft(d: MeetingDraft) {
     let undo: (ctx: { db: Draft<Workspace> }) => void = () => undefined;
 
     if (d.kind === 'task') {
-      const task = addTaskDraft(db, d.title || tr('Untitled task'), { due: d.date, time: d.timed ? d.start : null });
+      // A later deadline makes the chosen date the start, so the timeline shows the span.
+      const later = !!d.deadline && d.deadline > d.date;
+      const task = addTaskDraft(db, d.title || tr('Untitled task'), {
+        due: later ? d.deadline : d.date,
+        start: later ? d.date : null,
+        time: d.timed ? d.start : null,
+        urgency: d.urgency,
+      });
       const id = task?.id;
       msg = tr('Task added to My Work');
       undo = ({ db: x }) => {

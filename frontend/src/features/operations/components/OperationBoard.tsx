@@ -303,15 +303,16 @@ export function OperationBoard() {
       ) : sc === 'mine' ? (
         <Empty title={t('Nothing repeats yet')} className="mt-[18px]">
           {t('Make a task of your own come back every week or month, like reviewing your tasks on Friday.')}
-          <Button
-            className="mt-3"
-            onClick={() => {
-              go('operations/new/personal');
-            }}
-          >
-            <Icon name="plus" />
-            {t('New repeating task')}
-          </Button>
+          <span className="mt-3 block">
+            <Button
+              onClick={() => {
+                go('operations/new/personal');
+              }}
+            >
+              <Icon name="plus" />
+              {t('New repeating task')}
+            </Button>
+          </span>
         </Empty>
       ) : (
         <Empty title={t('No routines yet')} className="mt-[18px]">
@@ -319,16 +320,17 @@ export function OperationBoard() {
             'A routine is work that comes back on a schedule: posting content every week, a report every month. Each time it comes round, the person whose turn it is gets their own task.',
           )}
           {canNew ? (
-            <Button
-              variant="primary"
-              className="mt-3"
-              onClick={() => {
-                go('operations/new');
-              }}
-            >
-              <Icon name="plus" />
-              {t('New routine')}
-            </Button>
+            <span className="mt-3 block">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  go('operations/new');
+                }}
+              >
+                <Icon name="plus" />
+                {t('New routine')}
+              </Button>
+            </span>
           ) : (
             <span className="mt-2 block text-mute type-small">
               {t('Co-directors and above set up routines for a division. You can repeat a task of your own.')}

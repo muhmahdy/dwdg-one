@@ -147,7 +147,23 @@ export function TaskTimeline({
   const db = useWorkspace((w) => w);
   const ref = useRef<HTMLDivElement>(null);
   const rg: Range = rangeUi in GR ? (rangeUi as Range) : '1m';
-  const [n, px] = GR[rg];
+  const [n, basePx] = GR[rg];
+  // Days widen to fill a wide screen; below that they keep the range's width and the timeline scrolls.
+  const [room, setRoom] = useState(0);
+  const px = Math.max(basePx, room / n);
+  useLayoutEffect(() => {
+    const g = ref.current;
+    if (!g) return;
+    const measure = () => {
+      setRoom(g.clientWidth - (g.querySelector<HTMLElement>('.lane-label')?.offsetWidth ?? 0));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(g);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
   const start = gStart();
   const end = addDays(start, n - 1);
   const td = today();
@@ -1251,10 +1267,10 @@ export function TaskTimeline({
         }}
       >
         <div className="sticky top-0 z-6 flex min-w-max bg-surface shadow-[inset_0_-1px_0_var(--line-strong)]">
-          <div className={cn(label, 'min-h-14 items-end bg-surface pb-2 text-mute type-caption', mine && 'pl-[22px]')}>
+          <div className={cn(label, 'min-h-[74px] items-end bg-surface pb-2 text-mute type-caption', mine && 'pl-[22px]')}>
             {pj ? t('Tasks and milestones') : mine ? t('Your tasks') : t('Task')}
           </div>
-          <div className="relative min-h-14 flex-none" style={{ width: W }}>
+          <div className="relative min-h-[74px] flex-none" style={{ width: W }}>
             <div className="relative h-[26px]">
               {months.map(([d, i], k) => {
                 const w = ((months[k + 1]?.[1] ?? n) - i) * px;
@@ -1269,22 +1285,24 @@ export function TaskTimeline({
                 );
               })}
             </div>
-            <div className="flex h-[30px]">
+            <div className="flex h-12">
               {days.map((d) => (
                 <span
                   key={d}
                   className={cn(
-                    'relative z-0 grid flex-none place-items-center content-center font-mono text-d11 leading-[1.1] font-medium text-mute',
+                    'flex flex-none flex-col items-center justify-center gap-0.5 font-mono text-d11 leading-none font-medium text-ink-2',
                     weekday(d) > 5 && 'text-faint',
-                    d === td &&
-                      "text-on-ink before:absolute before:-z-1 before:size-6 before:rounded-full before:bg-ink before:content-['']",
                   )}
                   style={{ width: px }}
                 >
                   {px >= 40 && (
-                    <small className="block font-sans text-d10 font-medium">{WD()[D(d).getDay()]?.slice(0, 2)}</small>
+                    <small className="font-sans text-d10 leading-4 font-medium text-mute">
+                      {WD()[D(d).getDay()]?.slice(0, 2)}
+                    </small>
                   )}
-                  {px >= 24 || weekday(d) === 1 ? D(d).getDate() : ''}
+                  <span className={cn('grid size-6 place-items-center rounded-full', d === td && 'bg-ink text-on-ink')}>
+                    {px >= 24 || weekday(d) === 1 ? D(d).getDate() : ''}
+                  </span>
                 </span>
               ))}
             </div>

@@ -2,6 +2,7 @@
    module is migrated. docs/audit/feature-matrix.md tracks the same list. */
 import type { ComponentType } from 'react';
 import { MyWorkCrumb, MyWorkPage } from '@/features/work/components/MyWorkPage';
+import { OverviewCrumb, OverviewPage } from '@/features/dashboard/components/OverviewPage';
 import { SettingsCrumb, SettingsPage } from '@/features/settings/components/SettingsPage';
 import { ChangesCrumb, ChangesPage, UpdatesCrumb, UpdatesPage } from '@/features/updates/components/UpdatesPage';
 import { ScheduleCrumb, SchedulePage } from '@/features/schedule/components/SchedulePage';
@@ -101,6 +102,7 @@ const ProjectsOrProjectCrumb = ({ route }: { route: Route }) =>
 
 export const PAGES: Record<string, PageDef> = {
   work: { module: 'work', source: 'screens/work.js', component: WorkPage, crumb: MyWorkCrumb },
+  overview: { module: 'dashboard', source: 'features/dashboard (new)', component: OverviewPage, crumb: OverviewCrumb },
   operations: {
     module: 'operations',
     source: 'screens/work.js',

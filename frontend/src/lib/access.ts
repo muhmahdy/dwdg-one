@@ -18,11 +18,12 @@ export const visibleDivs = (p: Person): DivisionId[] =>
 /** Co-Director and above create projects in a workspace they can see. */
 export const canCreateProject = (p: Person, d: DivisionId) => rank(p) >= 2 && visibleDivs(p).includes(d);
 
-/** The workspace being viewed: the remembered one if the person may see it, else their first. */
+/** The workspace being viewed: the remembered one if the person may see it, else their own division, else their first. */
 export function currentWs(me: Person | undefined, remembered: DivisionId | undefined): DivisionId {
   if (!me) return 'sng';
   const v = visibleDivs(me);
-  return remembered && v.includes(remembered) ? remembered : (v[0] ?? 'sng');
+  if (remembered && v.includes(remembered)) return remembered;
+  return me.div && v.includes(me.div) ? me.div : (v[0] ?? 'sng');
 }
 
 export const personOf = (db: Workspace, id: string | null | undefined) =>

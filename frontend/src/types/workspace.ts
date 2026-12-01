@@ -68,6 +68,7 @@ export interface ChecklistItem {
 
 export interface Task {
   id: string;
+  urgency?: 'low' | 'medium' | 'high' | 'urgent' | null;
   title: string;
   owner: PersonId;
   due: DateStr | null;

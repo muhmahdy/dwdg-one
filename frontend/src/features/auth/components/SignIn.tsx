@@ -46,8 +46,10 @@ export function SignIn() {
     );
   }
 
-  if (session.waiting) {
-    const p = people.find((x) => x.id === session.waiting);
+  // Demo: the persona picked while waiting. Production: the linked person is still pending.
+  const waitingId = session.waiting ?? people.find((x) => x.id === session.me && x.status === 'pending')?.id;
+  if (waitingId) {
+    const p = people.find((x) => x.id === waitingId);
     const parts = t('An admin needs to approve {name} before you can open dwdg’ONE.').split('{name}');
     return (
       <Card>
@@ -94,12 +96,15 @@ export function SignIn() {
     setBusy(true);
     signUpWithPassword(email, password)
       .then((r) => {
-        if (r === 'confirm-email') {
-          setNotice(t('Check your e-mail and open the confirmation link, then sign in here.'));
-          setMode('in');
-          setPassword('');
-          setConfirm('');
-        }
+        if (r === 'signed-in') return;
+        setNotice(
+          r === 'already-registered'
+            ? t('This e-mail is already registered. Sign in with your password.')
+            : t('Check your e-mail and open the confirmation link, then sign in here.'),
+        );
+        setMode('in');
+        setPassword('');
+        setConfirm('');
       })
       .catch((e: unknown) => {
         const msg = e instanceof Error ? e.message.toLowerCase() : '';

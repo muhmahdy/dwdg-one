@@ -61,6 +61,8 @@ export interface NewTask {
   meeting?: string | null;
   links?: string[];
   mentions?: PersonId[];
+  start?: string | null;
+  urgency?: Task['urgency'];
 }
 
 /** Adds a task to the draft (screens/work.js addTask). The creator stays responsible unless an owner is given. */
@@ -90,7 +92,8 @@ export function addTaskDraft(db: Draft<Workspace>, title: string, extra: NewTask
     links: extra.links ?? [],
     mentions: extra.mentions ?? [],
     trashed: false,
-    start: null,
+    start: extra.start ?? null,
+    ...(extra.urgency ? { urgency: extra.urgency } : {}),
     deps: [],
     assignees: [],
     parent: null,

@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { DEMO_TODAY } from '@/app/config/org';
 import { env } from '@/app/config/env';
 import { t } from '@/lib/i18n';
-import { sessionStore, setSession } from '@/lib/session';
+import { adoptPerson, sessionStore } from '@/lib/session';
 import { bffWorkspaceRepository } from '@/lib/bff/workspace-repository';
 import { supabaseWorkspaceRepository } from '@/lib/supabase/workspace-repository';
 import { setDemoClock } from '@/lib/time';
@@ -14,8 +14,8 @@ import { useStore } from '@/lib/store';
 import { createMemoryRepository } from '@/lib/workspace/memory-repository';
 import { compose } from '@/lib/workspace/shape';
 import { configureTransactions, loadWorkspace, workspaceStore } from '@/lib/workspace/transaction';
-import { linkedPerson } from '@/features/auth/services/auth';
-import { syncBoard } from '@/features/auth/services/session';
+import { linkedPerson, signOutEverywhere } from '@/features/auth/services/auth';
+import { syncBoard, watchOtherTabs } from '@/features/auth/services/session';
 import { playCommitEffects } from '@/lib/motion';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -29,17 +29,53 @@ const repository =
 if (env.demo) setDemoClock(DEMO_TODAY);
 configureTransactions({ repository, effects: playCommitEffects });
 
+/* Something failed while loading. The person may well still be signed in, so say what happened and offer both ways out. */
+function LoadFailed() {
+  const button = 'rounded-ctl bg-surface px-3 py-2 text-ink shadow-[0_0_0_1px_var(--line-strong)] hover:bg-hover';
+  return (
+    <div className="grid h-dvh place-content-center justify-items-center gap-4 p-6 text-center text-mute" role="alert">
+      {t('Could not load the workspace. Check your connection and reload the page.')}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className={button}
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          {t('Reload')}
+        </button>
+        {!env.demo && (
+          <button
+            type="button"
+            className={button}
+            onClick={() => {
+              void signOutEverywhere().finally(() => {
+                window.location.reload();
+              });
+            }}
+          >
+            {t('Sign out')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Loader({ children }: { children: ReactNode }) {
   const [person, setPerson] = useState<string | null | undefined>(env.demo ? null : undefined);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (env.demo) return;
+    if (env.demo) return watchOtherTabs();
     linkedPerson()
       .then((id) => {
-        if (id) setSession({ me: id });
+        adoptPerson(id);
         setPerson(id);
       })
-      .catch(() => {
-        setPerson(null);
+      .catch((error: unknown) => {
+        console.error(error);
+        setFailed(true);
       });
   }, []);
   // Nobody is signed in: there is nothing to load (the server and the database both refuse an anonymous read). Show the
@@ -60,12 +96,7 @@ function Loader({ children }: { children: ReactNode }) {
     if (env.demo) void syncBoard(sessionStore.get().me);
   }, [query.data]);
   const loaded = useStore(workspaceStore, (w) => w !== null);
-  if (query.isError)
-    return (
-      <div className="grid h-dvh place-items-center p-6 text-mute" role="alert">
-        {t('Could not load the workspace. Check your connection and reload the page.')}
-      </div>
-    );
+  if (failed || query.isError) return <LoadFailed />;
   if (!loaded)
     return (
       <div className="grid h-dvh place-items-center p-6" aria-busy="true" aria-label={t('Loading')}>

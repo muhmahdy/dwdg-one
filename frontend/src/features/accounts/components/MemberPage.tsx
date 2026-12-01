@@ -199,7 +199,7 @@ export function MemberPage({ id }: { id: string }) {
     ] as const
   ).filter(([k]) => d[k].length);
   return (
-    <Page>
+    <Page wide>
       <div className="mb-3.5 flex items-center gap-4 max-[600px]:items-start">
         <Avatar id={p.id} size="xl" />
         <div>
@@ -247,148 +247,160 @@ export function MemberPage({ id }: { id: string }) {
           )}
         </Notice>
       ) : null}
-      <SectionHeading as="h2">{t('Membership')}</SectionHeading>
-      <Meta className="mt-1 grid-cols-[148px_1fr] max-[600px]:grid-cols-[112px_1fr]">
-        <MetaRow label={t('Organization')}>DWDG UII</MetaRow>
-        <MetaRow label={t('Batch')}>2026</MetaRow>
-        <MetaRow label={t('Workspace')}>
-          {dv ? (
+      <div className="grid grid-cols-1 items-start gap-x-10 min-[1200px]:grid-cols-2">
+        <div className="min-w-0">
+          <SectionHeading as="h2">{t('Membership')}</SectionHeading>
+          <Meta className="mt-1 grid-cols-[148px_1fr] max-[600px]:grid-cols-[112px_1fr]">
+            <MetaRow label={t('Organization')}>DWDG UII</MetaRow>
+            <MetaRow label={t('Batch')}>2026</MetaRow>
+            <MetaRow label={t('Workspace')}>
+              {dv ? (
+                <>
+                  <BrandIcon id={dv.icon} label={false} className="size-3.5" />
+                  {dv.name}
+                </>
+              ) : (
+                t('Presidency, all workspaces')
+              )}
+            </MetaRow>
+            <MetaRow label={t('Role')}>
+              {roleLabel(p)}
+              {p.admin && (
+                <span className="ml-1 rounded-chip bg-fill px-1.5 py-0.5 text-d11h font-semibold text-ink-2">
+                  Admin
+                </span>
+              )}
+            </MetaRow>
+            <MetaRow label={t('Consultant function')}>
+              {t('Yes, like every member. It stays through any move.')}
+            </MetaRow>
+            <MetaRow label={t('Joined')}>
+              {p.joined ? fmtD(p.joined) : <span className="text-mute">{t('Not recorded')}</span>}
+            </MetaRow>
+            {reviewer(m) && (
+              <MetaRow label={t('Google account')}>
+                <span className="[overflow-wrap:anywhere] type-num">
+                  {inv ? (inv.acceptedAs ?? inv.email) : mailOf(p)}
+                </span>
+              </MetaRow>
+            )}
+            {inv && (
+              <MetaRow label={t('Invited by')}>
+                <ByAt id={inv.createdBy} at={inv.createdAt} />
+              </MetaRow>
+            )}
+            {inv?.approvedBy && (
+              <MetaRow label={t('Approved by')}>
+                <ByAt id={inv.approvedBy} at={inv.approvedAt} />
+              </MetaRow>
+            )}
+          </Meta>
+          <SectionHeading as="h2">{t('Account actions')}</SectionHeading>
+          <SettingBox>
+            {rows.map(([k, label, icon, help]) => (
+              <AccountAction key={k} kind={k} label={label} icon={icon} help={help} p={p} />
+            ))}
+            {canApptView(m) && (
+              <SettingRow
+                label={t('Appoint to a role')}
+                help={t('Roles change only through a dated appointment. A task never promotes anyone.')}
+              >
+                <Link className={buttonClass('default', true)} to="/appointments">
+                  <Icon name="flag" />
+                  {t('Open appointments')}
+                </Link>
+              </SettingRow>
+            )}
+          </SettingBox>
+        </div>
+        <div className="min-w-0">
+          {un.length > 0 && (
             <>
-              <BrandIcon id={dv.icon} label={false} className="size-3.5" />
-              {dv.name}
+              <SectionHeading as="h2" count={un.length}>
+                {t('Duties left unresolved')}
+              </SectionHeading>
+              <Rows>
+                {un.map((tk) => (
+                  <TaskRow key={tk.id} task={tk} owner />
+                ))}
+              </Rows>
             </>
+          )}
+          <SectionHeading as="h2" count={dutyCount(d)}>
+            {t('Open duties')}
+          </SectionHeading>
+          {counts.length ? (
+            <div className="flex flex-wrap gap-2">
+              {counts.map(([k, label]) => (
+                <span
+                  key={k}
+                  className="inline-flex items-baseline gap-1.5 rounded-ctl bg-surface-2 px-3 py-2 text-d13 text-ink-2"
+                >
+                  <b className="text-ink type-num">{d[k].length}</b>
+                  {t(label)}
+                </span>
+              ))}
+            </div>
           ) : (
-            t('Presidency, all workspaces')
+            <EmptyLine>{t('None recorded')}</EmptyLine>
           )}
-        </MetaRow>
-        <MetaRow label={t('Role')}>
-          {roleLabel(p)}
-          {p.admin && (
-            <span className="ml-1 rounded-chip bg-fill px-1.5 py-0.5 text-d11h font-semibold text-ink-2">Admin</span>
-          )}
-        </MetaRow>
-        <MetaRow label={t('Consultant function')}>{t('Yes, like every member. It stays through any move.')}</MetaRow>
-        <MetaRow label={t('Joined')}>
-          {p.joined ? fmtD(p.joined) : <span className="text-mute">{t('Not recorded')}</span>}
-        </MetaRow>
-        {reviewer(m) && (
-          <MetaRow label={t('Google account')}>
-            <span className="[overflow-wrap:anywhere] type-num">{inv ? (inv.acceptedAs ?? inv.email) : mailOf(p)}</span>
-          </MetaRow>
-        )}
-        {inv && (
-          <MetaRow label={t('Invited by')}>
-            <ByAt id={inv.createdBy} at={inv.createdAt} />
-          </MetaRow>
-        )}
-        {inv?.approvedBy && (
-          <MetaRow label={t('Approved by')}>
-            <ByAt id={inv.approvedBy} at={inv.approvedAt} />
-          </MetaRow>
-        )}
-      </Meta>
-      <SectionHeading as="h2">{t('Account actions')}</SectionHeading>
-      <SettingBox>
-        {rows.map(([k, label, icon, help]) => (
-          <AccountAction key={k} kind={k} label={label} icon={icon} help={help} p={p} />
-        ))}
-        {canApptView(m) && (
-          <SettingRow
-            label={t('Appoint to a role')}
-            help={t('Roles change only through a dated appointment. A task never promotes anyone.')}
-          >
-            <Link className={buttonClass('default', true)} to="/appointments">
-              <Icon name="flag" />
-              {t('Open appointments')}
-            </Link>
-          </SettingRow>
-        )}
-      </SettingBox>
-      {un.length > 0 && (
-        <>
-          <SectionHeading as="h2" count={un.length}>
-            {t('Duties left unresolved')}
+          <SectionHeading as="h2" count={grants.length}>
+            {t('Roles')}
           </SectionHeading>
           <Rows>
-            {un.map((tk) => (
-              <TaskRow key={tk.id} task={tk} owner />
-            ))}
+            {grants.length ? (
+              grants.map((g) => (
+                <Row key={g.id} className="cursor-default gap-2.5">
+                  <RowText
+                    title={<b>{grantName(g)}</b>}
+                    sub={`${g.from ? t('From {d}', { d: fmtD(g.from) }) : t('Start not recorded')}${g.to ? `, ${t('until {d}', { d: fmtD(g.to) })}` : ''}${g.predecessor ? `, ${t('after {who}', { who: who.name(g.predecessor) })}` : ''}`}
+                  />
+                  <span className="flex-none text-d12h text-ink-2 max-[600px]:hidden">
+                    {g.by ? <ByAt id={g.by} at={g.at} /> : <span className="text-mute">{t('Recorded at setup')}</span>}
+                  </span>
+                  <Chip def={GRANT_ST[g.state]} pill="pill-o" />
+                </Row>
+              ))
+            ) : (
+              <EmptyLine>{t('Member, no leadership role.')}</EmptyLine>
+            )}
           </Rows>
-        </>
-      )}
-      <SectionHeading as="h2" count={dutyCount(d)}>
-        {t('Open duties')}
-      </SectionHeading>
-      {counts.length ? (
-        <div className="flex flex-wrap gap-2">
-          {counts.map(([k, label]) => (
-            <span
-              key={k}
-              className="inline-flex items-baseline gap-1.5 rounded-ctl bg-surface-2 px-3 py-2 text-d13 text-ink-2"
-            >
-              <b className="text-ink type-num">{d[k].length}</b>
-              {t(label)}
-            </span>
-          ))}
+          <SectionHeading as="h2" count={mships.length}>
+            {t('Division membership')}
+          </SectionHeading>
+          <Rows>
+            {mships.length ? (
+              mships.map((x) => {
+                const xd = divisionOf(x.div);
+                return (
+                  <Row key={x.id} className="cursor-default gap-2.5">
+                    <BrandIcon id={xd?.icon ?? ''} label={false} className="size-4" />
+                    <RowText
+                      title={<b>{xd?.name}</b>}
+                      sub={`${x.from ? t('From {d}', { d: fmtD(x.from) }) : t('Start not recorded')}${x.to ? `, ${t('until {d}', { d: fmtD(x.to) })}` : ''}`}
+                    />
+                    <Chip def={x.to ? GRANT_ST.ended : GRANT_ST.active} pill="pill-o" />
+                  </Row>
+                );
+              })
+            ) : (
+              <EmptyLine>{t('No division membership. Presidency accounts see all workspaces.')}</EmptyLine>
+            )}
+          </Rows>
+          <SectionHeading as="h2" count={hist.length}>
+            {t('Account history')}
+          </SectionHeading>
+          {hist.length ? (
+            <div>
+              {hist.map((e) => (
+                <EventRow key={e.id} e={e} />
+              ))}
+            </div>
+          ) : (
+            <EmptyLine>{t('No account changes recorded yet.')}</EmptyLine>
+          )}
         </div>
-      ) : (
-        <EmptyLine>{t('None recorded')}</EmptyLine>
-      )}
-      <SectionHeading as="h2" count={grants.length}>
-        {t('Roles')}
-      </SectionHeading>
-      <Rows>
-        {grants.length ? (
-          grants.map((g) => (
-            <Row key={g.id} className="cursor-default gap-2.5">
-              <RowText
-                title={<b>{grantName(g)}</b>}
-                sub={`${g.from ? t('From {d}', { d: fmtD(g.from) }) : t('Start not recorded')}${g.to ? `, ${t('until {d}', { d: fmtD(g.to) })}` : ''}${g.predecessor ? `, ${t('after {who}', { who: who.name(g.predecessor) })}` : ''}`}
-              />
-              <span className="flex-none text-d12h text-ink-2 max-[600px]:hidden">
-                {g.by ? <ByAt id={g.by} at={g.at} /> : <span className="text-mute">{t('Recorded at setup')}</span>}
-              </span>
-              <Chip def={GRANT_ST[g.state]} pill="pill-o" />
-            </Row>
-          ))
-        ) : (
-          <EmptyLine>{t('Member, no leadership role.')}</EmptyLine>
-        )}
-      </Rows>
-      <SectionHeading as="h2" count={mships.length}>
-        {t('Division membership')}
-      </SectionHeading>
-      <Rows>
-        {mships.length ? (
-          mships.map((x) => {
-            const xd = divisionOf(x.div);
-            return (
-              <Row key={x.id} className="cursor-default gap-2.5">
-                <BrandIcon id={xd?.icon ?? ''} label={false} className="size-4" />
-                <RowText
-                  title={<b>{xd?.name}</b>}
-                  sub={`${x.from ? t('From {d}', { d: fmtD(x.from) }) : t('Start not recorded')}${x.to ? `, ${t('until {d}', { d: fmtD(x.to) })}` : ''}`}
-                />
-                <Chip def={x.to ? GRANT_ST.ended : GRANT_ST.active} pill="pill-o" />
-              </Row>
-            );
-          })
-        ) : (
-          <EmptyLine>{t('No division membership. Presidency accounts see all workspaces.')}</EmptyLine>
-        )}
-      </Rows>
-      <SectionHeading as="h2" count={hist.length}>
-        {t('Account history')}
-      </SectionHeading>
-      {hist.length ? (
-        <div>
-          {hist.map((e) => (
-            <EventRow key={e.id} e={e} />
-          ))}
-        </div>
-      ) : (
-        <EmptyLine>{t('No account changes recorded yet.')}</EmptyLine>
-      )}
+      </div>
       <Hint>{t('Attendance, assessments and authorship keep the division they were recorded in.')}</Hint>
     </Page>
   );

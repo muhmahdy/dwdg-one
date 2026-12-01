@@ -133,16 +133,16 @@ export function OriginTag({ p, w }: { p: Project; w: DivisionId }) {
 
 export const MS_ST: Record<string, [string, string, Tone]> = {
   proposed: ['Proposed', 'circle', 'mute'],
-  active: ['Active', 'circle', 'ink2'],
+  active: ['Active', 'circle', 'green'],
   review: ['In review', 'search', 'warn'],
   achieved: ['Achieved', 'check', 'green'],
-  cancelled: ['Canceled', 'close', 'mute'],
+  cancelled: ['Canceled', 'close', 'danger'],
 };
 
 export function MsState({ m }: { m: Milestone }) {
   if (msLateOf(m)) return <State label={t('Overdue')} icon="warning" tone="danger" />;
-  const [label, icon, tone] = MS_ST[m.state] ?? MS_ST.active ?? ['Active', 'circle', 'ink2'];
-  return <State label={t(label)} icon={icon} tone={tone} />;
+  const [label, icon, tone] = MS_ST[m.state] ?? MS_ST.active ?? ['Active', 'circle', 'green'];
+  return <State label={t(label)} icon={icon} tone={tone} pulse={m.state === 'active' || m.state === 'cancelled'} />;
 }
 
 export const DEC_ST: Record<string, [string, string, Tone]> = {

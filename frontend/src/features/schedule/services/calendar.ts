@@ -5,8 +5,8 @@ import type { DateStr, GoogleBusy, Meeting, Milestone, Person, Task, Unavailable
 import { isDone, projOf } from '@/features/work/services/selectors';
 import { overlaps, unavailableOn } from './availability';
 
-/** Hours shown (06:00 to 24:00) and the height of an hour in pixels. */
-export const CAL = { H0: 6, H1: 24, hr: 48 } as const;
+/** Hours shown (00:00 to 24:00, labelled 01.00 to 23.00) and the height of an hour in pixels. */
+export const CAL = { H0: 0, H1: 24, hr: 48 } as const;
 export const yTop = (min: number) => ((min - CAL.H0 * 60) / 60) * CAL.hr;
 /** A pixel offset in a day column as minutes, rounded to 15 and kept inside the day. */
 export const yToMin = (y: number) =>

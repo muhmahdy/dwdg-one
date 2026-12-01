@@ -219,9 +219,16 @@ export function moveResource(id: string, to: string | null) {
   return act(({ db, toast }) => {
     const me = getMe();
     const r = db.resources.find((x) => x.id === id);
-    if (!r || !me || !canEditRes(me, r) || (r.parent ?? null) === to) return;
-    for (let x = to ? resOf(db, to) : undefined; x; x = x.parent ? resOf(db, x.parent) : undefined)
-      if (x.id === r.id) return;
+    if (!r || !me || (r.parent ?? null) === to) return;
+    if (!canEditRes(me, r)) {
+      toast(tr('Only the people responsible for it can move it.'));
+      return;
+    }
+    // A folder from another workspace or project (or one inside r itself) would make the item vanish from its own page.
+    if (to && !moveTargets(db, r).some((x) => x.id === to)) {
+      toast(tr('It cannot be moved into that folder.'));
+      return;
+    }
     const prev = r.parent;
     r.parent = to;
     logChange(db, r.div, 'moved', refOf(r));

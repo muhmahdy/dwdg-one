@@ -22,6 +22,9 @@ export interface MeetingDraft {
   repeat: boolean;
   allDay: boolean;
   timed: boolean;
+  /** Task only: the deadline when it is later than `date`, and how urgent the task is. */
+  deadline?: string | null;
+  urgency?: 'low' | 'medium' | 'high' | 'urgent' | null;
   /** Where the quick card appears (the dragged block), in window pixels. */
   anchor: { x: number; y: number } | null;
 }

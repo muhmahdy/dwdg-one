@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Avatar, IdentityLine } from '@/components/shared/Avatar';
 import { Button } from '@/components/ui/Button';
 import { DateField } from '@/components/ui/DateField';
+import { URGENCY, type Urgency } from '@/features/work/services/urgency';
 import { inputClass, textareaClass } from '@/components/ui/forms';
 import { Icon } from '@/components/ui/Icon';
 import { SelectField, type Choice } from '@/components/ui/SelectField';
@@ -215,7 +216,7 @@ function When({ d }: { d: MeetingDraft }) {
     return (
       <>
         <DateField
-          label={t('Due date')}
+          label={t('Date')}
           value={d.date}
           onChange={(v) => {
             if (v) patchDraft({ date: v });
@@ -337,7 +338,47 @@ export function DraftForm({ d, full, children }: { d: MeetingDraft; full: boolea
       </div>
       {(d.kind === 'event' || d.kind === 'busy') && <p className={note}>{t('Times in {tz}', { tz: TZ_LABEL })}</p>}
       {d.kind === 'task' && (
-        <p className={note}>{t('A task shows on its due date in the all-day row. It never blocks out hours.')}</p>
+        <>
+          <div className={row}>
+            <Icon name="flag" />
+            <div className="flex flex-1 flex-wrap items-center gap-1.5">
+              <span className="w-[72px] text-d13 text-mute">{t('Deadline')}</span>
+              <DateField
+                label={t('Deadline')}
+                value={d.deadline && d.deadline > d.date ? d.deadline : d.date}
+                onChange={(v) => {
+                  // A deadline never falls before the task's date.
+                  patchDraft({ deadline: v && v > d.date ? v : null });
+                }}
+                className="h-[34px] w-auto min-w-[150px] px-2"
+              />
+            </div>
+          </div>
+          <div className={row}>
+            <Icon name="warning" />
+            <div className="flex flex-1 flex-wrap items-center gap-1.5" role="group" aria-label={t('Urgency')}>
+              <span className="w-[72px] text-d13 text-mute">{t('Urgency')}</span>
+              {(Object.keys(URGENCY) as Urgency[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={d.urgency === k}
+                  className={cn(
+                    'inline-flex h-7 items-center gap-1.5 rounded-chip border-0 bg-fill px-2.5 text-d12 font-semibold text-ink-2',
+                    d.urgency === k && cn(URGENCY[k].tag, 'text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]'),
+                  )}
+                  onClick={() => {
+                    patchDraft({ urgency: d.urgency === k ? null : k });
+                  }}
+                >
+                  <i className={cn('size-2 rounded-full', URGENCY[k].dot)} />
+                  {t(URGENCY[k].label)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className={note}>{t('A task shows on its deadline in the all-day row. It never blocks out hours.')}</p>
+        </>
       )}
       {d.kind === 'busy' && (
         <>

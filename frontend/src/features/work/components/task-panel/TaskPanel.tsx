@@ -487,6 +487,7 @@ export function TaskPanel({ insp }: { insp: InspectorRef }) {
         {(task.owner === me.id || task.createdBy === me.id) && (
           <Button
             variant="danger"
+            className="basis-full justify-center"
             onClick={() => {
               void trashTask(task.id);
             }}

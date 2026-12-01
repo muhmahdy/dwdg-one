@@ -75,7 +75,7 @@ function MiniMonth() {
           </button>
         </span>
       </div>
-      <div className="grid grid-cols-7 gap-x-0 gap-y-px text-center">
+      <div className="group/days grid grid-cols-7 gap-x-0 gap-y-px text-center">
         {[1, 2, 3, 4, 5, 6, 0].map((i) => (
           <span key={i} className="pt-0.5 pb-1 font-sans text-d10h leading-[normal] font-medium text-mute">
             {WD()[i]?.slice(0, 1)}
@@ -83,20 +83,30 @@ function MiniMonth() {
         ))}
         {cells.map((d) => {
           const inSel = sel.includes(d) && view !== 'month';
+          // The full circle marks where you are: the chosen day, or the day under the pointer. Today keeps a ring.
+          const chosen = d === date;
+          const isToday = d === today();
           return (
             <button
               key={d}
               type="button"
               className={cn(
-                'relative h-7 cursor-pointer border-0 bg-transparent font-sans text-d11h font-medium text-ink-2 hover:bg-hover',
+                'relative h-7 w-7 cursor-pointer justify-self-center border-0 p-0 bg-transparent font-sans text-d11h font-medium text-ink-2',
                 'rounded-full',
                 D(d).getMonth() !== mo && 'text-faint',
-                inSel && 'rounded-none bg-sel-neutral first-of-type:rounded-l-[14px]',
-                d === today() && 'rounded-full bg-ink font-bold text-on-ink hover:bg-ink',
+                inSel && 'w-full rounded-none bg-sel-neutral first-of-type:rounded-l-[14px]',
+                isToday && 'w-7 rounded-full font-bold text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]',
+                chosen && 'w-7 rounded-full bg-ink font-bold text-on-ink',
+                chosen &&
+                  'group-has-[button:hover]/days:[&:not(:hover)]:bg-sel-neutral group-has-[button:hover]/days:[&:not(:hover)]:text-ink',
+                chosen && isToday && 'group-has-[button:hover]/days:[&:not(:hover)]:bg-transparent',
+                'hover:w-7 hover:rounded-full hover:bg-ink hover:text-on-ink',
                 busy.has(d) &&
-                  "after:absolute after:bottom-[3px] after:left-1/2 after:-ml-[1.5px] after:size-[3px] after:rounded-full after:bg-green after:content-['']",
-                d === today() && busy.has(d) && 'after:bg-on-ink',
+                  "after:absolute after:bottom-[3px] after:left-1/2 after:-ml-[1.5px] after:size-[3px] after:rounded-full after:bg-green after:content-[''] hover:after:bg-on-ink",
+                chosen && busy.has(d) && 'after:bg-on-ink group-has-[button:hover]/days:[&:not(:hover)]:after:bg-green',
               )}
+              aria-current={isToday ? 'date' : undefined}
+              aria-pressed={chosen}
               aria-label={dLong(d)}
               onClick={() => {
                 setCalDate(d);
