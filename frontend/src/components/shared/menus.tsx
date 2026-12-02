@@ -1,7 +1,7 @@
 /* Menus (design-overlays): opened from a control, placed beside it, closed by Escape, a click outside or a choice.
    Arrow keys move between items; focus returns to the opener when the menu closes. Each feature registers its menus by
    type (the prototype's MENUS table). */
-import { useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import type { MenuRef, Rect } from '@/app/ui-state';
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
@@ -113,19 +113,23 @@ export const Kbd = ({ children }: { children: ReactNode }) => (
 
 export function MenuLayer() {
   const menu = useUi((u) => u.menu);
+  const acctSub = useUi((u) => u.acctSub);
   const ref = useRef<HTMLDivElement>(null);
   const Body = menu ? MENUS[menu.type] : undefined;
 
-  useLayoutEffect(() => {
+  // Place the popup beside its control. It runs after every render, and again when the popup changes size (a submenu opens in
+  // place and is shorter or taller) or the window is resized, so a menu opened upwards keeps its bottom edge at the control.
+  const place = useCallback(() => {
     const pop = ref.current;
-    if (!pop || !menu) return;
-    const anchor = opener?.isConnected ? opener.getBoundingClientRect() : menu.rect;
+    const m = uiStore.get().menu;
+    if (!pop || !m) return;
+    const anchor = opener?.isConnected ? opener.getBoundingClientRect() : m.rect;
     pop.style.maxHeight = 'none';
-    const width = Math.min(menu.width ?? 248, viewport().width - 16);
+    const width = Math.min(m.width ?? 248, viewport().width - 16);
     pop.style.width = `${width}px`;
     const pos = compute(anchor, { width: pop.offsetWidth, height: pop.scrollHeight }, viewport(), {
-      up: !!menu.up,
-      alignRight: !!menu.alignRight,
+      up: !!m.up,
+      alignRight: !!m.alignRight,
     });
     Object.assign(pop.style, {
       left: `${pos.left}px`,
@@ -134,11 +138,27 @@ export function MenuLayer() {
       maxHeight: `${pos.maxHeight}px`,
     });
     pop.dataset.side = pos.side;
-    pop.style.transformOrigin = `${menu.alignRight ? 'right' : 'left'} ${pos.side === 'above' ? 'bottom' : 'top'}`;
-  });
+    pop.style.transformOrigin = `${m.alignRight ? 'right' : 'left'} ${pos.side === 'above' ? 'bottom' : 'top'}`;
+  }, []);
+  useLayoutEffect(place);
+  const open = !!menu && !!Body;
+  useEffect(() => {
+    const pop = ref.current;
+    if (!open || !pop) return;
+    const ro = new ResizeObserver(place);
+    ro.observe(pop);
+    for (const child of pop.children) ro.observe(child);
+    window.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('resize', place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
+    };
+  }, [open, place, acctSub]);
 
   // Focus the first item when a menu opens; give focus back to the opener when it closes.
-  const type = menu ? `${menu.type}:${uiStore.get().acctSub}` : '';
+  const type = menu ? `${menu.type}:${acctSub}` : '';
   useLayoutEffect(() => {
     if (type) {
       ref.current?.querySelector<HTMLElement>('[data-mi], input, button')?.focus({ preventScroll: true });
