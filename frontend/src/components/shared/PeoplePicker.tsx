@@ -153,7 +153,7 @@ export function PeoplePicker({
   }, [st.group]);
   if (st.closed) return null;
   const panel =
-    'grid max-h-[360px] content-start gap-0.5 overflow-auto overflow-x-hidden rounded-[10px] bg-surface p-[5px] shadow-pop';
+    'grid max-h-[360px] grid-cols-[minmax(0,1fr)] content-start gap-0.5 overflow-auto overflow-x-hidden rounded-[10px] bg-surface p-[5px] shadow-pop';
   const row = (p: Person, act: boolean, ctx: boolean) => (
     <div
       key={p.id}
@@ -234,13 +234,12 @@ export function PeoplePicker({
           data-pm-r
           className={cn(
             panel,
-            'absolute top-[var(--top)] left-[calc(100%+6px)] w-[230px]',
+            'absolute top-0 left-[calc(100%+6px)] w-[230px]',
             fit === 'flip' && 'right-[calc(100%+6px)] left-auto',
             fit === 'stack' && 'static mt-1.5 w-full',
           )}
           role="menu"
           aria-label={g.label}
-          style={{ ['--top' as string]: `${Math.max(0, groups.indexOf(g) * 38 - 40)}px` }}
         >
           {g.people.map((p, i) => row(p, st.level === 2 && i === st.idx, false))}
         </div>
