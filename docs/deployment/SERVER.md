@@ -71,6 +71,17 @@ fly deploy --config server/fly.toml --dockerfile server/Dockerfile
 
 Dari dasbor: New Project → Deploy from GitHub repo → pilih repositori. Atur: root directory = akar repositori, jalur Dockerfile = `server/Dockerfile` (variabel `RAILWAY_DOCKERFILE_PATH=server/Dockerfile`), pemeriksaan kesehatan `/api/health`, dan semua variabel di atas. Bawaan `X-Forwarded-For` berlaku. (Dari ingatan; ikuti dokumentasi Railway bila nama pengaturannya berbeda.)
 
+### Vercel (dipakai untuk dwdguii.vercel.app)
+
+Server berjalan sebagai Vercel Function di project terpisah `dwdg-server` (alamat `https://dwdg-server.vercel.app`).
+
+```bash
+node server/scripts/build-vercel.mjs     # membundel server ke server/api/[...path].js (berkas ini tidak di-commit)
+cd server && vercel deploy --prod        # variabel HUB_SUPABASE_* dan CRON_SECRET ada di project Vercel, bukan di Git
+```
+
+Catatan: pembatas laju (rate limit) memakai memori per instance, jadi di Vercel hitungannya tidak dibagi antar instance. Variabel `SPOKE_*` belum diisi, jadi divisi lain tampil `not_configured`.
+
 ### Server sendiri (VPS)
 
 Pasang Docker dan Caddy. Simpan pengaturan di `/etc/dwdg/server.env` (hanya bisa dibaca root, `chmod 600`).
