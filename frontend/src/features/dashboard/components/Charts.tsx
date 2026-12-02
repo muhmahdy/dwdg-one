@@ -1,4 +1,4 @@
-/* The two dashboard charts, in plain HTML. Colour is never the only cue: the legend names each state and every row or bar
+/* The dashboard charts, in plain HTML. Colour is never the only cue: the legend names each state and every row or bar
    carries its numbers. */
 import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
@@ -23,8 +23,15 @@ export const Legend = ({ only }: { only?: Bucket[] }) => (
   </ul>
 );
 
-/** One division per row: the share of each state, then the counts in words. */
-export function DivisionBars({
+const PIE_COLOR: Record<Bucket, string> = {
+  onTime: 'var(--green)',
+  late: 'var(--warning-mark)',
+  ongoing: '#2a78d6',
+  overdue: 'var(--danger)',
+};
+
+/** One donut per division: the share of each state, the on-time rate in the middle, the counts beside it. */
+export function DivisionPies({
   rows,
 }: {
   rows: { id: string; name: string; stats: TaskStats; rate: number | null }[];
@@ -32,33 +39,45 @@ export function DivisionBars({
   return (
     <div className="grid gap-3">
       <Legend />
-      {rows.map((r) => {
-        const total = SERIES.reduce((n, [k]) => n + r.stats[k], 0);
-        return (
-          <div key={r.id} className="grid gap-1">
-            <div className="flex items-baseline gap-2 text-d13">
-              <b className="mr-auto truncate font-[550]">{r.name}</b>
-              <span className="text-mute type-num">
-                {r.rate === null ? t('No data yet') : t('{n}% on time', { n: r.rate })}
-              </span>
-            </div>
-            <div className="flex h-3 gap-0.5 overflow-hidden rounded-[4px] bg-fill">
-              {SERIES.map(([k, label, color]) =>
-                r.stats[k] ? (
-                  <i key={k} className={color} style={{ flexGrow: r.stats[k] }} title={`${t(label)}: ${r.stats[k]}`} />
-                ) : null,
-              )}
-            </div>
-            <small className="text-d12 text-mute type-num">
-              {total
-                ? SERIES.filter(([k]) => r.stats[k])
-                    .map(([k, label]) => `${t(label)} ${r.stats[k]}`)
-                    .join(' · ')
-                : t('No tasks yet')}
-            </small>
-          </div>
-        );
-      })}
+      <div
+        className={cn(
+          'grid gap-2',
+          rows.length > 1 ? 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))]' : 'grid-cols-1',
+        )}
+      >
+        {rows.map((r) => {
+          const total = SERIES.reduce((n, [k]) => n + r.stats[k], 0);
+          let at = 0;
+          const slices = SERIES.map(([k]) => {
+            const from = at;
+            at += total ? (r.stats[k] / total) * 100 : 0;
+            return `${PIE_COLOR[k]} ${from}% ${at}%`;
+          });
+          const words = total
+            ? SERIES.filter(([k]) => r.stats[k])
+                .map(([k, label]) => `${t(label)} ${r.stats[k]}`)
+                .join(' · ')
+            : t('No tasks yet');
+          return (
+            <figure key={r.id} className="m-0 grid content-start justify-items-center gap-1.5 text-center">
+              <div
+                className="grid size-24 place-items-center rounded-full bg-fill"
+                style={total ? { background: `conic-gradient(${slices.join(', ')})` } : undefined}
+                role="img"
+                aria-label={`${r.name}: ${words}`}
+              >
+                <span className="grid size-16 place-items-center rounded-full bg-surface text-d13 font-semibold type-num">
+                  {r.rate === null ? '–' : `${r.rate}%`}
+                </span>
+              </div>
+              <figcaption className="grid">
+                <b className="text-d13 font-[550]">{r.name}</b>
+                <small className="text-d12 text-mute type-num">{words}</small>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -1,23 +1,30 @@
-/* Dashboard: a summary of tasks, the next two weeks, division performance, goals, folders and links. Every card is a short
+/* Dashboard: a summary of tasks, the viewer's own timeline, division performance, goals, folders and links. Every card is a short
    view; the full one is on the feature's own page. Counts only what the viewer may already see. */
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { divisionOf } from '@/app/config/org';
 import { go } from '@/app/router/navigation';
+import { TaskCheck } from '@/components/ui/Checkbox';
 import { Segmented } from '@/components/ui/forms';
 import { Icon } from '@/components/ui/Icon';
 import { Page, PageHeader } from '@/components/ui/page';
 import { visibleDivs } from '@/lib/access';
 import { cn } from '@/lib/cn';
-import { t, WDL } from '@/lib/i18n';
-import { openMeeting, openMilestone, openTask } from '@/lib/open';
+import { t } from '@/lib/i18n';
+import { openTask } from '@/lib/open';
 import { setSession } from '@/lib/session';
-import { addDays, D, dShort, today } from '@/lib/time';
+import { addDays, dShort, today } from '@/lib/time';
 import { useMe, useWorkspace } from '@/lib/workspace/hooks';
+import { MC, TEAM_LABEL, teamOfPerson } from '@/features/mcit/services/mcit-data';
 import { openFolder } from '@/features/resources/components/ResourceRow';
 import { canSeeRes, resMeta } from '@/features/resources/services/resources';
-import type { DivisionId, Person, Resource } from '@/types/workspace';
+import { TaskTimeline } from '@/features/work/components/TaskTimeline';
+import { setView } from '@/features/work/components/ViewSwitch';
+import { canEditTask, myTasks } from '@/features/work/services/selectors';
+import { toggleTask } from '@/features/work/services/task-actions';
+import type { DivisionId, McitTeam, Person, Resource } from '@/types/workspace';
 import { onTimeRate, taskStats, weeklyDone } from '../services/summary';
-import { DivisionBars, WeeklyBars } from './Charts';
+import { DivisionPies, WeeklyBars } from './Charts';
 import { GoalsPanel } from './GoalsPanel';
 import { Nothing, Panel } from './Panel';
 
@@ -45,17 +52,10 @@ const Stat = ({ label, value, to, danger }: { label: string; value: string; to: 
 const rowButton =
   'flex w-full cursor-pointer items-center gap-2.5 rounded-ctl border-0 bg-transparent px-1.5 py-1.5 text-left text-d13 text-ink hover:bg-hover';
 
-interface Event {
-  id: string;
-  date: string;
-  title: string;
-  icon: string;
-  open: () => void;
-}
-
 function Overview({ me }: { me: Person }) {
   const db = useWorkspace((w) => w);
   const divs = visibleDivs(me);
+  const [perf, setPerf] = useState<McitTeam | 'all'>('all');
   const [picked, setPicked] = useState<DivisionId | 'all'>('all');
   const div = picked !== 'all' && divs.includes(picked) ? picked : 'all';
   const td = today();
@@ -77,52 +77,6 @@ function Overview({ me }: { me: Person }) {
     (p) => inScope(p.div) && !['completed', 'cancelled', 'archived'].includes(p.stage),
   );
 
-  const projectIds = new Set(db.projects.filter((p) => inScope(p.div)).map((p) => p.id));
-  const events: Event[] = [
-    ...open.flatMap((x) =>
-      x.due
-        ? [
-            {
-              id: x.id,
-              date: x.due,
-              title: x.title,
-              icon: 'tasks',
-              open: () => {
-                openTask(x.id);
-              },
-            },
-          ]
-        : [],
-    ),
-    ...db.meetings
-      .filter(
-        (m) =>
-          m.state !== 'cancelled' &&
-          (m.organizer === me.id || me.id in m.responses || (!!m.project && projectIds.has(m.project))),
-      )
-      .map((m) => ({
-        id: m.id,
-        date: m.date,
-        title: m.title,
-        icon: 'calendar',
-        open: () => {
-          openMeeting(m.id);
-        },
-      })),
-    ...db.milestones
-      .filter((m) => m.target && m.state !== 'cancelled' && (!!m.roadmap || projectIds.has(m.project)))
-      .map((m) => ({
-        id: m.id,
-        date: m.target,
-        title: m.title,
-        icon: 'flag',
-        open: () => {
-          openMilestone(m.id);
-        },
-      })),
-  ];
-  const days = Array.from({ length: 14 }, (_, i) => addDays(td, i));
-
   const resources = db.resources.filter((r) => canSeeRes(me, r) && (div === 'all' || r.div === div));
   const folders = resources.filter((r) => r.kind === 'folder').sort((a, b) => a.name.localeCompare(b.name));
   const pinned = new Set((db.pins?.[me.id] ?? []).filter((p) => p.k === 'res').map((p) => p.id));
@@ -138,6 +92,26 @@ function Overview({ me }: { me: Person }) {
     );
     return { id, name: divisionOf(id)?.name ?? id, stats: s, rate: onTimeRate(s) };
   });
+
+  const mine = myTasks(db, me.id);
+  // A task picked on the dashboard timeline opens on My Work, in its timeline view.
+  const showInMyWork = (id: string) => {
+    setView('my', 'timeline');
+    go('work');
+    openTask(id);
+  };
+
+  // An MCIT sub-team's chart counts the MCIT tasks owned by its members.
+  const teamPerformance = (tm: McitTeam) => {
+    const s = taskStats(
+      db.tasks.filter((x) => !x.trashed && x.div === MC && teamOfPerson(people.find((p) => p.id === x.owner)) === tm),
+      td,
+    );
+    return { id: tm, name: t(TEAM_LABEL[tm]), stats: s, rate: onTimeRate(s) };
+  };
+  const hasMcit = divs.includes(MC);
+  const view = hasMcit ? perf : 'all';
+  const charts = view === 'all' ? performance : [teamPerformance(view)];
 
   const showFolder = (f: Resource) => {
     setSession({ ws: f.div });
@@ -174,72 +148,83 @@ function Overview({ me }: { me: Person }) {
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 @[900px]/ov:grid-cols-2">
-        <Panel title={t('Tasks')} to="/work">
+        <Panel title={t('Tasks')} to="/work" className="max-h-[540px]">
           {urgent.length ? (
-            urgent.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                className={rowButton}
-                onClick={() => {
-                  openTask(x.id);
-                }}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{x.title}</span>
-                  <small className="text-d12 text-mute">
-                    {name(x.owner)}
-                    {x.div ? ` · ${divisionOf(x.div)?.short ?? ''}` : ''}
-                  </small>
-                </span>
-                <span className={cn('text-d12 whitespace-nowrap text-mute', x.due && x.due < td && 'text-danger')}>
-                  {x.due ? (x.due < td ? `${t('Overdue')} · ${dShort(x.due)}` : dShort(x.due)) : t('No date')}
-                </span>
-              </button>
-            ))
+            urgent.map((x) => {
+              const can = canEditTask(db, me, x);
+              const late = !!x.due && x.due < td;
+              return (
+                <div key={x.id} className="flex items-center gap-1">
+                  <TaskCheck
+                    on={false}
+                    id={x.id}
+                    review={x.status === 'review'}
+                    label={t('Mark done')}
+                    disabled={!can}
+                    title={
+                      can ? undefined : t('Only {who} or the project lead can change this task', { who: name(x.owner) })
+                    }
+                    onToggle={(el) => void toggleTask(x.id, el)}
+                  />
+                  <button
+                    type="button"
+                    className={cn(rowButton, 'min-w-0 flex-1')}
+                    onClick={() => {
+                      openTask(x.id);
+                    }}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{x.title}</span>
+                      <small className="text-d12 text-mute">
+                        {name(x.owner)}
+                        {x.div ? ` · ${divisionOf(x.div)?.short ?? ''}` : ''}
+                      </small>
+                    </span>
+                    <span className={cn('text-d12 whitespace-nowrap text-mute', late && 'text-danger')}>
+                      {x.due ? (late ? `${t('Overdue')} · ${dShort(x.due)}` : dShort(x.due)) : t('No date')}
+                    </span>
+                  </button>
+                </div>
+              );
+            })
           ) : (
             <Nothing>{t('No open tasks.')}</Nothing>
           )}
         </Panel>
-        <Panel title={t('Performance by division')} to="/performance">
-          {performance.length ? <DivisionBars rows={performance} /> : <Nothing>{t('No data yet')}</Nothing>}
+        <Panel title={t('Performance by division')} to="/performance" className="max-h-[540px]">
+          {hasMcit && (
+            <div className="mb-3 max-w-full overflow-x-auto">
+              <Segmented
+                value={view}
+                label={t('Performance view')}
+                buttonClassName="whitespace-nowrap"
+                options={[
+                  ['all', t('All divisions')],
+                  ...(['comms', 'creative', 'it'] as const).map((tm): [McitTeam, string] => [tm, t(TEAM_LABEL[tm])]),
+                ]}
+                onChange={setPerf}
+              />
+            </div>
+          )}
+          {charts.length ? <DivisionPies rows={charts} /> : <Nothing>{t('No data yet')}</Nothing>}
         </Panel>
 
-        <Panel title={t('Next 14 days')} to="/schedule" className="@[900px]/ov:col-span-2">
-          <div className="grid grid-cols-1 gap-1.5 @[900px]/ov:grid-cols-7">
-            {days.map((d) => {
-              const list = events.filter((e) => e.date === d);
-              return (
-                <div
-                  key={d}
-                  // On a narrow screen only the days with something on them are listed.
-                  className={cn(
-                    'min-w-0 rounded-[10px] bg-surface-2 p-1.5 @[900px]/ov:min-h-24',
-                    !list.length && d !== td && 'hidden @[900px]/ov:block',
-                  )}
-                >
-                  <small className={cn('block px-1 text-d12 text-mute', d === td && 'font-semibold text-green-ink')}>
-                    {WDL()[D(d).getDay()]}, {dShort(d)}
-                  </small>
-                  {list.map((e) => (
-                    <button
-                      key={`${e.icon}:${e.id}`}
-                      type="button"
-                      title={e.title}
-                      className="flex w-full min-w-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-d12 text-ink hover:bg-hover"
-                      onClick={e.open}
-                    >
-                      <Icon name={e.icon} size="xs" />
-                      <span className="truncate">{e.title}</span>
-                    </button>
-                  ))}
-                  {!list.length && d === td && (
-                    <small className="block px-1 text-d12 text-mute">{t('Nothing today')}</small>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+        <Panel
+          title={t('My Work timeline')}
+          className="max-h-[560px] @[900px]/ov:col-span-2"
+          action={
+            <Link
+              to="/work"
+              className="text-d12 whitespace-nowrap text-mute"
+              onClick={() => {
+                setView('my', 'timeline');
+              }}
+            >
+              {t('Open in My Work')}
+            </Link>
+          }
+        >
+          <TaskTimeline tasks={mine} mine onOpen={showInMyWork} />
         </Panel>
 
         <GoalsPanel me={me} people={people} div={div} />

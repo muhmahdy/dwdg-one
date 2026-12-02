@@ -192,7 +192,7 @@ body[data-density='comfortable'] {
 
 /* Comfortable look (D57, core/calm.css): sidebar width, card radius and shadow, the pale pill tone, docked panel width. */
 body[data-look='comfortable'] {
-  --cs-side: 244px;
+  --cs-side: 256px;
   --cs-r: 18px;
   --cs-insp: 384px;
   --cs-card: 0 0 0 1px rgb(22 22 21 / 4%), 0 1px 2px rgb(22 22 21 / 4%), 0 4px 14px rgb(22 22 21 / 4%);

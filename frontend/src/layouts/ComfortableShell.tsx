@@ -62,7 +62,7 @@ function NavLink({
   );
 }
 
-export function ComfortableShell({ crumb, children, inspector }: ShellProps) {
+export function ComfortableShell({ children, inspector }: ShellProps) {
   const me = useMe();
   const route = useRoute();
   const wsId = useWs();
@@ -100,7 +100,7 @@ export function ComfortableShell({ crumb, children, inspector }: ShellProps) {
     <>
       <div className="grid h-dvh grid-cols-[var(--cs-side)_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
         <aside
-          className="flex min-h-0 flex-col gap-3 pt-[18px] pr-3 pb-3 pl-3.5 max-[760px]:hidden"
+          className="flex min-h-0 flex-col gap-3 pt-[18px] pr-3 pb-3 pl-6 max-[760px]:hidden"
           aria-label={t('Navigation')}
         >
           <Link
@@ -219,7 +219,7 @@ export function ComfortableShell({ crumb, children, inspector }: ShellProps) {
           </div>
         </aside>
         <section
-          className="grid min-h-0 min-w-0 grid-rows-[var(--topbar-h)_minmax(0,1fr)] pr-3 pb-3 pl-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:p-0 max-[760px]:pb-[104px]"
+          className="grid min-h-0 min-w-0 grid-rows-[var(--topbar-h)_minmax(0,1fr)] pr-6 pb-3 pl-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:p-0 max-[760px]:pb-[104px]"
           id="main"
         >
           <header className="flex min-w-0 items-center gap-2.5 px-1 max-[760px]:p-4">
@@ -231,9 +231,6 @@ export function ComfortableShell({ crumb, children, inspector }: ShellProps) {
             >
               <span dangerouslySetInnerHTML={{ __html: WORDMARK }} />
             </Link>
-            <span className="truncate text-[14px] whitespace-nowrap text-mute max-[1100px]:min-w-16 max-[1100px]:flex-[0_1_auto] max-[760px]:hidden [&_a]:no-underline [&_b]:font-semibold [&_b]:text-ink [&_i]:mx-1.5 [&_i]:not-italic">
-              {crumb}
-            </span>
             <HistoryButtons className="max-[760px]:hidden" />
             <PhoneButton
               label={t('Search')}

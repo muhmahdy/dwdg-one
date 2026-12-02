@@ -283,6 +283,17 @@ export function toggleTask(id: string, origin?: HTMLElement | null) {
   );
 }
 
+/** Why moving a task to `s` would be refused, or null when it goes through. Mirrors chooseStatus and setStatusIn, so the
+    board can say so while the card is still in the air. */
+export function moveRefusal(w: Workspace, m: Person, t: Task, s: TaskStatus): string | null {
+  if (s === 'done' && needsHandIn(w, m, t)) return null;
+  const edits = canEditTask(w, m, t);
+  const sg = signerFor(w, t);
+  if (s === 'done' && sg && edits && !canSignOff(w, m, t))
+    return t.status === 'review' ? tr('Waiting for {who} to sign off.', { who: firstName(w, t.reviewer ?? sg) }) : null;
+  return edits ? null : tr('Only {who} or the project lead can change this task', { who: firstName(w, t.owner) });
+}
+
 /** Choosing a status (panel, board menu): Completed on a task to hand in opens the panel instead. */
 export function chooseStatus(id: string, s: TaskStatus) {
   return act((ctx) => {

@@ -9,7 +9,10 @@ export const inputClass = cn(
   'placeholder:text-mute disabled:cursor-not-allowed disabled:opacity-60 roomy:h-[42px]',
   'phone:roomy:h-11 phone:roomy:[font:400_18px/25px_var(--font)]',
 );
-export const textareaClass = cn(inputClass, 'h-auto min-h-[88px] resize-y px-3 py-2.5 roomy:h-auto phone:roomy:h-auto');
+export const textareaClass = cn(
+  inputClass,
+  'h-auto min-h-[88px] resize-none px-3 py-2.5 roomy:h-auto phone:roomy:h-auto',
+);
 export const invalidClass = 'shadow-[0_0_0_1.5px_var(--danger)]';
 
 interface FieldProps {

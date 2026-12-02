@@ -1,6 +1,7 @@
 /* Goals and KPIs of managers and members: progress bars, and for those allowed, adding, updating and removing. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
+import { divisionOf } from '@/app/config/org';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { inputClass, invalidClass } from '@/components/ui/forms';
@@ -10,6 +11,7 @@ import { dShort } from '@/lib/time';
 import { showToast } from '@/lib/workspace/transaction';
 import type { DivisionId, Person } from '@/types/workspace';
 import { addGoal, canSetGoalsFor, listGoals, removeGoal, setGoalProgress, type Goal } from '../services/goals';
+import { kpiSuggestions } from '../services/kpi-suggestions';
 import { Nothing, Panel } from './Panel';
 
 const KEY = ['dashboard-goals'];
@@ -111,6 +113,7 @@ function GoalForm({ people, done }: { people: Person[]; done: () => void }) {
   const [tried, setTried] = useState(false);
   const add = useMutation({ mutationFn: addGoal, onSuccess: done, onError: failed });
   const n = Number(target);
+  const division = people.find((p) => p.id === person)?.div;
   const bad = { person: !person, title: !title.trim(), target: !(n > 0) };
   const submit = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -147,6 +150,39 @@ function GoalForm({ people, done }: { people: Person[]; done: () => void }) {
         <option value="kpi">KPI</option>
         <option value="goal">{t('Goal')}</option>
       </select>
+      {kind === 'kpi' && (
+        <div className="col-span-2">
+          {division ? (
+            <>
+              <small className="mb-1 block text-d12 text-mute">
+                {t('Suggested KPIs for {div}', { div: divisionOf(division)?.short ?? division })}
+              </small>
+              <div className="flex flex-wrap gap-1.5">
+                {kpiSuggestions(division).map((k) => (
+                  <Button
+                    key={k.title}
+                    small
+                    aria-pressed={title === k.title}
+                    onClick={() => {
+                      setTitle(k.title);
+                      setUnit(k.unit);
+                      setTarget(k.unit === '%' ? '100' : '');
+                    }}
+                  >
+                    {k.title}
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : (
+            !person && (
+              <small className="block text-d12 text-mute">
+                {t('Choose a person to see KPI suggestions for their division.')}
+              </small>
+            )
+          )}
+        </div>
+      )}
       <input
         className={cn(field(bad.title), 'col-span-2')}
         aria-label={t('Title')}

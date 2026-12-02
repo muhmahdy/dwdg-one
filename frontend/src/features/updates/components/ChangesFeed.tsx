@@ -63,8 +63,8 @@ export function ChangeRow({ c, flat = false }: { c: Change; flat?: boolean }) {
   return (
     <div
       className={cn(
-        "chg relative grid grid-cols-[24px_1fr_auto] items-center gap-3 px-4 py-3 text-d13h leading-[21px] [.chg+&]:before:absolute [.chg+&]:before:inset-x-4 [.chg+&]:before:-top-0.5 [.chg+&]:before:h-px [.chg+&]:before:bg-line [.chg+&]:before:content-['']",
-        !flat && 'min-h-16 rounded-ctl hover:bg-hover',
+        "chg relative grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 text-d13h leading-[21px] [.chg+&]:before:absolute [.chg+&]:before:inset-x-4 [.chg+&]:before:top-0 [.chg+&]:before:h-px [.chg+&]:before:bg-line [.chg+&]:before:content-['']",
+        !flat && 'hover:bg-hover',
       )}
     >
       <Avatar id={c.actor} size="sm" />
@@ -126,7 +126,7 @@ export function ChangesFeed({ projectId }: { projectId?: string | undefined }) {
   const days = [...new Set(shown.map((c) => c.at.slice(0, 10)))];
   return (
     <>
-      <div className="mt-4 mb-2.5 flex flex-wrap items-center gap-2">
+      <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-2">
         <SelectField
           small
           label={t('Project')}
@@ -139,38 +139,41 @@ export function ChangesFeed({ projectId }: { projectId?: string | undefined }) {
             go(`updates/activity${v ? `/${v}` : ''}`);
           }}
         />
-        <Segmented
-          value={type}
-          label={t('Type')}
-          options={TYPES.map(([k, label]) => [k, t(label)])}
-          onChange={(k) => {
-            setUi((u) => {
-              u.chgType = k;
-              u.chgLimit = 50;
-            });
-          }}
-        />
+        <div className="max-w-full overflow-x-auto">
+          <Segmented
+            buttonClassName="whitespace-nowrap"
+            value={type}
+            label={t('Type')}
+            options={TYPES.map(([k, label]) => [k, t(label)])}
+            onChange={(k) => {
+              setUi((u) => {
+                u.chgType = k;
+                u.chgLimit = 50;
+              });
+            }}
+          />
+        </div>
       </div>
       {shown.length ? (
         <>
-          <div className="grid gap-[3px]">
+          <div className="flex flex-col gap-4">
             {days.map((d) => (
-              <div key={d} className="grid gap-[3px]">
-                <h2 className="mt-5 mb-1 border-t border-line-strong pt-3.5 pl-4 text-mute type-caption">
-                  {dayLabel(d)}
-                </h2>
-                {shown
-                  .filter((c) => c.at.startsWith(d))
-                  .map((c) => (
-                    <ChangeRow key={c.id} c={c} />
-                  ))}
-              </div>
+              <section key={d}>
+                <h2 className="m-0 mb-1.5 px-4 text-[13px] font-medium text-mute">{dayLabel(d)}</h2>
+                <div className="overflow-hidden rounded-card bg-surface py-1 shadow-card">
+                  {shown
+                    .filter((c) => c.at.startsWith(d))
+                    .map((c) => (
+                      <ChangeRow key={c.id} c={c} />
+                    ))}
+                </div>
+              </section>
             ))}
           </div>
           {list.length > limit && (
             <button
               type="button"
-              className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent px-0 py-1 text-d13 text-mute"
+              className="mt-3 inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent px-4 py-1 text-d13 text-mute"
               onClick={() => {
                 setUi((u) => {
                   u.chgLimit = limit + 50;
@@ -182,11 +185,13 @@ export function ChangesFeed({ projectId }: { projectId?: string | undefined }) {
           )}
         </>
       ) : (
-        <Empty title={t('No changes recorded')}>
-          {t('Edits to tasks, projects, meetings and resources in this workspace appear here.')}
-        </Empty>
+        <div className="overflow-hidden rounded-card bg-surface shadow-card">
+          <Empty title={t('No changes recorded')}>
+            {t('Edits to tasks, projects, meetings and resources in this workspace appear here.')}
+          </Empty>
+        </div>
       )}
-      <p className="mt-3.5 text-mute type-small">
+      <p className="mt-3 px-4 text-mute type-small">
         {t('Private items such as your own unavailable time are not listed here.')}
       </p>
     </>

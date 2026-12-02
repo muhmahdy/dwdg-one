@@ -164,10 +164,8 @@ export function UpdatesPage({ route }: { route: Route }) {
             { to: '/updates/activity', label: t('Activity'), on: true },
           ]}
         />
-        {/* Activity feed in a white card */}
-        <div className="mt-3 overflow-hidden rounded-card bg-surface shadow-card px-0 py-1">
-          <ChangesFeed projectId={route.sub} />
-        </div>
+        {/* Filters sit on the canvas; the feed draws one white card per day, as in For you. */}
+        <ChangesFeed projectId={route.sub} />
       </Page>
     );
   const all = updates.filter((u) => u.to === me.id);
@@ -210,6 +208,13 @@ export function UpdatesPage({ route }: { route: Route }) {
           { to: '/updates/activity', label: t('Activity'), on: false },
         ]}
       />
+      {filter !== 'replies' && (
+        /* The database purges old updates daily (database/patches/20261202_purge_old_updates.sql). */
+        <p className="mt-3 mb-0 flex items-start gap-2 rounded-card bg-surface px-4 py-2.5 text-d13 text-mute shadow-card">
+          <Icon name="clock" size="sm" />
+          {t('Notifications are permanently deleted after 7 days, including unread ones.')}
+        </p>
+      )}
       {filter === 'replies' ? (
         /* Replies: two sections in white cards (R016: label on canvas, white group) */
         <Replies />

@@ -129,11 +129,17 @@ export function TaskTimeline({
   tasks,
   mine = false,
   project = null,
+  onOpen,
 }: {
   tasks: Task[];
   mine?: boolean;
   project?: string | null;
+  /** Set when the timeline is embedded elsewhere (the dashboard): a task opens through this, the page keeps the mouse
+      wheel, and the undated list and the help line are left out. */
+  onOpen?: (id: string) => void;
 }) {
+  const embedded = !!onOpen;
+  const openRow = onOpen ?? openTask;
   const me = useMe();
   const dragged = useRef(false);
   const [ghost, setGhost] = useState<Ghost | null>(null);
@@ -147,7 +153,10 @@ export function TaskTimeline({
   const db = useWorkspace((w) => w);
   const ref = useRef<HTMLDivElement>(null);
   const rg: Range = rangeUi in GR ? (rangeUi as Range) : '1m';
-  const [n, basePx] = GR[rg];
+  const [days0, basePx] = GR[rg];
+  // Embedded, the window also reaches the latest dated task (into next year too), up to about 18 months.
+  const last = embedded ? tasks.reduce((m, v) => (v.due && v.due > m ? v.due : m), '') : '';
+  const n = last ? Math.min(550, Math.max(days0, daysBetween(gStart(), last) + 8)) : days0;
   // Days widen to fill a wide screen; below that they keep the range's width and the timeline scrolls.
   const [room, setRoom] = useState(0);
   const px = Math.max(basePx, room / n);
@@ -180,7 +189,7 @@ export function TaskTimeline({
   // The mouse wheel scrolls the timeline sideways until its edge, then the page scrolls as usual (owner review O6).
   useEffect(() => {
     const g = ref.current;
-    if (!g) return;
+    if (!g || embedded) return;
     const wheel = (e: WheelEvent) => {
       if ((e.target as HTMLElement).closest('.lane-label') || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
         return;
@@ -193,7 +202,7 @@ export function TaskTimeline({
     return () => {
       g.removeEventListener('wheel', wheel);
     };
-  }, []);
+  }, [embedded]);
 
   if (!me) return null;
   const days = Array.from({ length: n }, (_, i) => addDays(start, i));
@@ -259,7 +268,7 @@ export function TaskTimeline({
   const keys = (v: Task, can: boolean) => (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      openTask(v.id);
+      openRow(v.id);
     } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && can) {
       e.preventDefault();
       const [s0, d0] = gShift(v, e.shiftKey ? 'due' : 'move', e.key === 'ArrowRight' ? 1 : -1);
@@ -314,7 +323,7 @@ export function TaskTimeline({
       ...reactTarget('task', v.id),
       onClick: () => {
         if (dragged.current) return;
-        openTask(v.id);
+        openRow(v.id);
       },
       onKeyDown: keys(v, can),
       onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
@@ -549,10 +558,10 @@ export function TaskTimeline({
         tabIndex={0}
         role="button"
         onClick={() => {
-          openTask(v.id);
+          openRow(v.id);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') openTask(v.id);
+          if (e.key === 'Enter') openRow(v.id);
         }}
       >
         <TaskStatusMark status={v.status} bare className="gap-0" />
@@ -1267,7 +1276,9 @@ export function TaskTimeline({
         }}
       >
         <div className="sticky top-0 z-6 flex min-w-max bg-surface shadow-[inset_0_-1px_0_var(--line-strong)]">
-          <div className={cn(label, 'min-h-[74px] items-end bg-surface pb-2 text-mute type-caption', mine && 'pl-[22px]')}>
+          <div
+            className={cn(label, 'min-h-[74px] items-end bg-surface pb-2 text-mute type-caption', mine && 'pl-[22px]')}
+          >
             {pj ? t('Tasks and milestones') : mine ? t('Your tasks') : t('Task')}
           </div>
           <div className="relative min-h-[74px] flex-none" style={{ width: W }}>
@@ -1385,7 +1396,7 @@ export function TaskTimeline({
             ))}
         </div>
       </div>
-      {undated.length > 0 && (
+      {!embedded && undated.length > 0 && (
         <>
           <h2 className="mt-6 mb-2 type-h3">
             {t('No date')} <span className="ml-1 text-mute type-num">{undated.length}</span>
@@ -1397,7 +1408,7 @@ export function TaskTimeline({
           </div>
         </>
       )}
-      <p className="mt-3.5 text-mute type-small">
+      <p className={cn('mt-3.5 text-mute type-small', embedded && 'hidden')}>
         {mine
           ? t(
               'Each bar wears its project’s pattern; flags are due dates. Pick a face above to see what you share with them. Click or drag on empty days to add a task. Right-click to react.',

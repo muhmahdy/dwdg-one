@@ -123,7 +123,13 @@ function ProgramCard({ g, w }: { g: Program; w: string }) {
               {div?.short}
             </span>
           )}
-          <span className={cn('px-2 py-0.5 text-d12 text-ink-2 type-num compact:text-[12.5px]!', chip, ended && 'text-danger')}>
+          <span
+            className={cn(
+              'px-2 py-0.5 text-d12 text-ink-2 type-num compact:text-[12.5px]!',
+              chip,
+              ended && 'text-danger',
+            )}
+          >
             {pgPeriod(g)}
           </span>
         </div>
@@ -247,7 +253,12 @@ function ProgramForm({ g }: { g: Program | null }) {
     });
   };
   return (
-    <div className="mb-[22px] grid max-w-[760px] gap-1 rounded-2xl bg-surface-2 px-[18px] py-4 shadow-[inset_0_0_0_1px_var(--line)]">
+    <div
+      className={cn(
+        'mb-[22px] grid gap-1 rounded-2xl bg-surface-2 px-[18px] py-4 shadow-[inset_0_0_0_1px_var(--line)]',
+        g && 'max-w-[760px]',
+      )}
+    >
       <Field label={t('Name')} htmlFor="pg-name" required help={errors.name} error>
         <input
           id="pg-name"
@@ -352,7 +363,7 @@ function NewProgram() {
       </Page>
     );
   return (
-    <Page data-page="programs">
+    <Page wide data-page="programs">
       <p className="m-0 text-d12h font-semibold text-mute">
         {t('New program for {d}', { d: divisionOf(w)?.name ?? '' })}
       </p>
@@ -467,12 +478,16 @@ function ProgramTimeline({ g }: { g: Program }) {
   const pc = (d: string) => Math.max(0, Math.min(100, ((daysBetween(lo, d) + 0.5) / span) * 100));
   const months: string[] = [];
   for (const d = D(lo); iso(d) <= hi; d.setMonth(d.getMonth() + 1, 1)) months.push(iso(d));
+  // Dates under the month names: weekly on a short period, the 1st and 15th on a longer one, only the 1st beyond a year.
+  const ticks: string[] = [];
+  if (months.length <= 4) for (let d = lo; d <= hi; d = addDays(d, 7)) ticks.push(d);
+  else for (const m of months) ticks.push(m, ...(months.length <= 12 ? [`${m.slice(0, 8)}15`] : []));
   const rowCls = 'grid grid-cols-[var(--pl)_minmax(0,1fr)] items-center min-h-[52px] border-t border-line';
   const labelCls =
     'flex min-w-0 items-center gap-2.5 px-3.5 py-1.5 text-inherit no-underline [&:hover_b]:underline [&:hover_b]:underline-offset-[3px]';
   return (
     <div className="relative overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line-strong)] [--pl:240px] max-[760px]:[--pl:120px] comfortable:rounded-card comfortable:shadow-card">
-      <div className={cn(rowCls, 'min-h-[34px] border-t-0 bg-surface-2')}>
+      <div className={cn(rowCls, 'min-h-[48px] border-t-0 bg-surface-2')}>
         <span className="px-3.5 font-mono text-d11 font-medium text-mute">
           {D(lo).getFullYear()}
           {D(hi).getFullYear() !== D(lo).getFullYear() ? ` – ${D(hi).getFullYear()}` : ''}
@@ -481,10 +496,19 @@ function ProgramTimeline({ g }: { g: Program }) {
           {months.map((d) => (
             <span
               key={d}
-              className="absolute top-1/2 -translate-y-1/2 pl-1.5 font-mono text-d11 font-medium whitespace-nowrap text-mute"
+              className="absolute top-2 pl-1.5 font-mono text-d11 font-semibold whitespace-nowrap text-ink-2"
               style={{ left: `${pc(d)}%` }}
             >
               {MON()[D(d).getMonth()]}
+            </span>
+          ))}
+          {ticks.map((d) => (
+            <span
+              key={d}
+              className="absolute bottom-1.5 -translate-x-1/2 font-mono text-d11 text-mute type-num max-[760px]:hidden"
+              style={{ left: `${pc(d)}%` }}
+            >
+              {D(d).getDate()}
             </span>
           ))}
         </div>
@@ -513,6 +537,11 @@ function ProgramTimeline({ g }: { g: Program }) {
                   <small className="text-d11h text-mute">
                     <Stage stage={p.stage} />
                   </small>
+                  {s && e && (
+                    <small className="truncate text-d11h text-mute type-num">
+                      {s === e ? dShort(s) : `${dShort(s)} – ${dShort(e)}`}
+                    </small>
+                  )}
                 </span>
               </Link>
               <div className="relative mr-[18px] h-full min-h-[inherit]">
